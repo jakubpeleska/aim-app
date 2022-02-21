@@ -1,1 +1,0 @@
-g++ main.cpp image_manager.cpp -o main $(pkg-config allegro-5 allegro_font-5 allegro_dialog-5 allegro_image-5 --libs --cflags)

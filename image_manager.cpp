@@ -1,4 +1,4 @@
-#include "image_manager.h"
+#include "image_manager.hpp"
 #include <algorithm>
 #include <allegro5/bitmap_io.h>
 #include <allegro5/color.h>

@@ -7,7 +7,7 @@
 #include <allegro5/allegro_image.h>
 #include <allegro5/keycodes.h>
 
-#include "image_manager.h"
+#include "image_manager.hpp"
 
 using namespace std;
 
