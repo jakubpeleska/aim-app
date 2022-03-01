@@ -1,8 +1,12 @@
-#include "image_manager.hpp"
+#pragma once
+
 #include <algorithm>
+#include <ostream>
+
 #include <allegro5/bitmap_io.h>
 #include <allegro5/color.h>
-#include <ostream>
+
+#include "image_manager.hpp"
 
 ALLEGRO_BITMAP *Image_manager::open_image_file(const char *init_path) {
   if (!init_path) {
@@ -72,22 +76,72 @@ bool Image_manager::save_image_file(ALLEGRO_BITMAP *image,
   return ret;
 }
 
-ALLEGRO_COLOR Image_manager::modify_color(ALLEGRO_COLOR color, float brightness,
-                                          float contrast, bool monochrome) {
+void Image_manager::update_image(ALLEGRO_BITMAP *source,
+                                 ALLEGRO_BITMAP *target) {
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  al_set_target_bitmap(target);
+  al_lock_bitmap(target, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
+  al_lock_bitmap(source, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+  int width = al_get_bitmap_width(source),
+      height = al_get_bitmap_height(source);
+  for (int y = 0; y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      ALLEGRO_COLOR color = al_get_pixel(source, x, y);
+      apply_all(color);
+      al_put_pixel(x, y, color);
+    }
+  }
+  al_unlock_bitmap(source);
+  al_unlock_bitmap(target);
+  al_set_target_bitmap(old_target);
+}
+
+void Image_manager::apply_contrast(ALLEGRO_COLOR &color, float contrast) {
   color.r *= contrast;
   color.g *= contrast;
   color.b *= contrast;
+}
 
+void Image_manager::apply_brightness(ALLEGRO_COLOR &color, float brightness) {
   color.r += brightness;
   color.g += brightness;
   color.b += brightness;
+}
 
-  if (monochrome) {
-    return (color.r + color.g + color.b) / 3.0 < 0.5 ? _black : _white;
+void Image_manager::to_monochrome(ALLEGRO_COLOR &color,
+                                  float monochrome_threshold) {
+  color = (color.r + color.g + color.b) / 3.0 < monochrome_threshold ? _black
+                                                                     : _white;
+}
+
+void Image_manager::apply_all(ALLEGRO_COLOR &color) {
+  apply_contrast(color, _contrast);
+  apply_brightness(color, _brightness);
+
+  if (_monochrome) {
+    to_monochrome(color, _monochrome_threshold);
+  } else {
+    color.r = min(max((double)color.r, 0.0), 1.0);
+    color.g = min(max((double)color.g, 0.0), 1.0);
+    color.b = min(max((double)color.b, 0.0), 1.0);
   }
+}
 
-  color.r = min(max((double)color.r, 0.0), 1.0);
-  color.g = min(max((double)color.g, 0.0), 1.0);
-  color.b = min(max((double)color.b, 0.0), 1.0);
-  return color;
+void Image_manager::delta_brightness(float delta) {
+  if (delta > 0) {
+    _brightness = std::min((float)1.0, _brightness + delta);
+  } else {
+    _brightness = std::max((float)-1.0, _brightness + delta);
+  }
+}
+void Image_manager::delta_contrast(float delta) {
+  _contrast = _contrast * delta;
+}
+void Image_manager::toggle_monochrome() { _monochrome = !_monochrome; }
+void Image_manager::delta_monochrome_threshold() {}
+
+void Image_manager::reset() {
+  _monochrome = false;
+  _brightness = 0;
+  _contrast = 1;
 }

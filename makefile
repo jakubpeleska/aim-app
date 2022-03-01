@@ -1,10 +1,10 @@
 CXX=g++
-PKGCONFIG=allegro-5 allegro_font-5 allegro_dialog-5 allegro_image-5
+PKGCONFIG=allegro-5 allegro_font-5 allegro_dialog-5 allegro_image-5 allegro_primitives-5
 CFLAGS=-g -Wall -Wextra `pkg-config --cflags ${PKGCONFIG}`
 LDFLAGS=`pkg-config --libs ${PKGCONFIG}`
-INCLUDE=image_manager.hpp
+INCLUDE=image/image_manager.hpp GUI/button.hpp GUI/gui_manager.hpp
 DEBUGMODE=1
-OBJS=main.cpp image_manager.cpp
+OBJS=main.cpp image/image_manager.cpp GUI/button.cpp GUI/gui_manager.cpp
 OUT=main
 
 all: main_rule

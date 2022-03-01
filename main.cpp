@@ -1,44 +1,138 @@
 #include <algorithm>
-#include <allegro5/display.h>
+#include <cstdio>
+#include <functional>
 #include <iostream>
 
 #include <allegro5/allegro5.h>
 #include <allegro5/allegro_font.h>
 #include <allegro5/allegro_image.h>
+#include <allegro5/allegro_primitives.h>
+#include <allegro5/bitmap.h>
+#include <allegro5/bitmap_draw.h>
+#include <allegro5/color.h>
+#include <allegro5/display.h>
 #include <allegro5/keycodes.h>
+#include <ostream>
+#include <string>
+#include <vector>
 
-#include "image_manager.hpp"
+#include "GUI/button.hpp"
+#include "GUI/gui_manager.hpp"
+#include "image/image_manager.hpp"
 
 using namespace std;
 
+struct App_state {
+  ALLEGRO_BITMAP *image_source = nullptr;
+  ALLEGRO_BITMAP *image_clone = nullptr;
+  float image_scale = 1;
+};
+
+void load_image(Image_manager *manager, App_state *state) {
+  ALLEGRO_BITMAP *temp_image = manager->open_image_file(NULL);
+  if (temp_image) {
+    state->image_scale = 1;
+    al_destroy_bitmap(state->image_source);
+    al_destroy_bitmap(state->image_clone);
+    state->image_source = temp_image;
+    state->image_clone = al_clone_bitmap(state->image_source);
+  }
+}
+
+void create_buttons(GUI *gui, Image_manager *manager, App_state *state) {
+  gui->buttons.push_back(
+      new Button(0, 0, 100, 50, "Open Image",
+                 [manager, state]() { load_image(manager, state); }));
+  gui->buttons.push_back(
+      new Button(105, 0, 100, 50, "Save Image", [manager, state]() {
+        manager->save_image_file(state->image_clone, NULL);
+      }));
+
+  gui->buttons.push_back(
+      new Button(210, 0, 100, 25, "Brightness", [manager, state]() {}));
+  gui->buttons.push_back(new Button(
+      210, 25, 50, 25, "+", [manager]() { manager->delta_brightness(0.1); }));
+  gui->buttons.push_back(new Button(
+      260, 25, 50, 25, "-", [manager]() { manager->delta_brightness(-0.1); }));
+  gui->buttons.push_back(new Button(315, 0, 100, 25, "Contrast", []() {}));
+  gui->buttons.push_back(new Button(
+      315, 25, 50, 25, "+", [manager]() { manager->delta_contrast(1.1); }));
+  gui->buttons.push_back(new Button(365, 25, 50, 25, "-", [manager]() {
+    manager->delta_contrast(1.0 / 1.1);
+  }));
+
+  gui->buttons.push_back(new Button(315, 0, 100, 25, "Contrast", []() {}));
+  gui->buttons.push_back(new Button(
+      315, 25, 50, 25, "+", [manager]() { manager->delta_contrast(1.1); }));
+  gui->buttons.push_back(new Button(365, 25, 50, 25, "-", [manager]() {
+    manager->delta_contrast(1.0 / 1.1);
+  }));
+
+  string *monochrome_text =
+      new string(manager->_monochrome ? "Monochrome on" : "Monochrome off");
+  gui->buttons.push_back(new Button(
+      420, 0, 150, 50, monochrome_text, [manager, monochrome_text]() {
+        manager->toggle_monochrome();
+        monochrome_text->assign(manager->_monochrome ? "Monochrome on"
+                                                     : "Monochrome off");
+      }));
+  gui->buttons.push_back(
+      new Button(575, 0, 100, 50, "Reset", [manager, monochrome_text]() {
+        manager->reset();
+        monochrome_text->assign("Monochrome off");
+      }));
+}
+
 int main() {
   al_init();
-  al_install_keyboard();
+
+  ALLEGRO_EVENT_QUEUE *queue = al_create_event_queue();
 
   ALLEGRO_TIMER *timer = al_create_timer(1.0 / 30.0);
-  ALLEGRO_EVENT_QUEUE *queue = al_create_event_queue();
-  al_set_new_display_flags(ALLEGRO_RESIZABLE);
-  ALLEGRO_DISPLAY *display = al_create_display(600, 600);
-  ALLEGRO_FONT *font = al_create_builtin_font();
-
-  if (!al_init_image_addon()) {
-    cout << "Couldn't initialize image addon" << endl;
-    return 1;
-  }
-  al_set_new_bitmap_flags(ALLEGRO_MEMORY_BITMAP);
-
-  al_register_event_source(queue, al_get_keyboard_event_source());
-  al_register_event_source(queue, al_get_display_event_source(display));
   al_register_event_source(queue, al_get_timer_event_source(timer));
 
-  Image_manager *image_manager = new Image_manager(display);
-  ALLEGRO_BITMAP *current_image = al_load_bitmap("./mysha.png"), *temp_image;
-  if (!current_image) {
-    current_image = nullptr;
+  if (!al_install_mouse()) {
+    cout << "Couldn't initialize mouse controller!" << endl;
+    return 1;
+  }
+  al_register_event_source(queue, al_get_mouse_event_source());
+
+  if (!al_install_keyboard()) {
+    cout << "Couldn't initialize keyboard controller!" << endl;
+    return 1;
+  }
+  al_register_event_source(queue, al_get_keyboard_event_source());
+
+  int display_w = 800, display_h = 800;
+  al_set_new_display_flags(ALLEGRO_RESIZABLE);
+  ALLEGRO_DISPLAY *display = al_create_display(800, 800);
+  al_set_window_title(display, "Image Editor");
+  al_register_event_source(queue, al_get_display_event_source(display));
+
+  if (!al_init_image_addon()) {
+    cout << "Couldn't initialize image addon!" << endl;
+    return 1;
   }
 
-  bool monochrome = false;
-  float brightness = 0, contrast = 1;
+  if (!al_init_primitives_addon()) {
+    cout << "Couldn't initialize primitives addon!" << endl;
+    return 1;
+  }
+
+  al_set_new_bitmap_flags(ALLEGRO_MEMORY_BITMAP);
+
+  App_state *app_state = new App_state();
+
+  Image_manager *image_manager = new Image_manager(display);
+  GUI *gui_manager = new GUI(display);
+  create_buttons(gui_manager, image_manager, app_state);
+
+  app_state->image_source = al_load_bitmap("./mysha.png");
+  if (!app_state->image_source) {
+    app_state->image_source = nullptr;
+  } else {
+    app_state->image_clone = al_clone_bitmap(app_state->image_source);
+  }
 
   bool redraw = true, done = false;
   ALLEGRO_EVENT event;
@@ -49,45 +143,58 @@ int main() {
 
     switch (event.type) {
 
+    case ALLEGRO_EVENT_TIMER:
+      redraw = true;
+      break;
+
+    case ALLEGRO_EVENT_MOUSE_BUTTON_DOWN:
+      if (event.mouse.button & 1) {
+        gui_manager->on_click(*(ALLEGRO_MOUSE_EVENT *)&event);
+      }
+      break;
+
+    case ALLEGRO_EVENT_DISPLAY_RESIZE:
+      if (display != event.display.source)
+        break;
+      display_h = event.display.height;
+      display_w = event.display.width;
+      gui_manager->update_buffer(display_w);
+      al_acknowledge_resize(display);
+      break;
+
     case ALLEGRO_EVENT_KEY_DOWN:
       switch (event.keyboard.keycode) {
+      case ALLEGRO_KEY_PAD_PLUS:
+        app_state->image_scale = min(5.0, app_state->image_scale + 0.1);
+        break;
+      case ALLEGRO_KEY_MINUS:
+      case ALLEGRO_KEY_PAD_MINUS:
+        app_state->image_scale = max(0.1, app_state->image_scale - 0.1);
+        break;
       case ALLEGRO_KEY_O:
-        temp_image = image_manager->open_image_file(NULL);
-        if (temp_image) {
-          al_destroy_bitmap(current_image);
-          current_image = temp_image;
-          temp_image = nullptr;
-          redraw = true;
-        }
+        load_image(image_manager, app_state);
         break;
       case ALLEGRO_KEY_S:
-        image_manager->save_image_file(current_image, NULL);
+        image_manager->save_image_file(app_state->image_clone, NULL);
         break;
       case ALLEGRO_KEY_R:
-        monochrome = false;
-        brightness = 0;
-        contrast = 1;
-        redraw = true;
+        app_state->image_scale = 1.0;
+        image_manager->reset();
         break;
       case ALLEGRO_KEY_B:
-        monochrome = !monochrome;
-        redraw = true;
+        image_manager->toggle_monochrome();
         break;
       case ALLEGRO_KEY_UP:
-        brightness = std::min(1.0, brightness + 0.1);
-        redraw = true;
+        image_manager->delta_brightness(0.1);
         break;
       case ALLEGRO_KEY_DOWN:
-        brightness = std::max(-1.0, brightness - 0.1);
-        redraw = true;
+        image_manager->delta_brightness(-0.1);
         break;
       case ALLEGRO_KEY_LEFT:
-        contrast = contrast / 1.1;
-        redraw = true;
+        image_manager->delta_contrast(1.0 / 1.1);
         break;
       case ALLEGRO_KEY_RIGHT:
-        contrast = contrast * 1.1;
-        redraw = true;
+        image_manager->delta_contrast(1.1);
         break;
       default:
         break;
@@ -101,23 +208,25 @@ int main() {
 
     if (redraw && al_is_event_queue_empty(queue)) {
 
-      if (current_image != nullptr) {
-        al_set_target_backbuffer(display);
-        al_clear_to_color(al_map_rgb(0, 0, 0));
-        al_lock_bitmap(al_get_backbuffer(display), ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
-        al_lock_bitmap(current_image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
-        int width = al_get_bitmap_width(current_image),
-            height = al_get_bitmap_height(current_image);
-        for (int y = 0; y < height; y++) {
-          for (int x = 0; x < width; x++) {
-            al_put_pixel(
-                x, y,
-                image_manager->modify_color(al_get_pixel(current_image, x, y),
-                                            brightness, contrast, monochrome));
-          }
-        }
-        al_unlock_bitmap(al_get_backbuffer(display));
-        al_unlock_bitmap(current_image);
+      image_manager->update_image(app_state->image_source,
+                                  app_state->image_clone);
+
+      al_set_target_backbuffer(display);
+      al_clear_to_color(al_map_rgb(0, 0, 0));
+
+      gui_manager->render();
+
+      if (app_state->image_clone != nullptr) {
+        al_set_clipping_rectangle(0, gui_manager->height + 10, display_w,
+                                  display_h);
+        int w = al_get_bitmap_width(app_state->image_clone),
+            h = al_get_bitmap_height(app_state->image_clone);
+        float scaled_w = w * app_state->image_scale,
+              scaled_h = h * app_state->image_scale;
+        al_draw_scaled_bitmap(
+            app_state->image_clone, 0, 0, w, h, (display_w - scaled_w) / 2.0,
+            (display_h - scaled_h) / 2.0, scaled_w, scaled_h, 0);
+        al_set_clipping_rectangle(0, 0, display_w, display_h);
       }
 
       al_flip_display();
@@ -126,10 +235,13 @@ int main() {
     }
   }
 
-  if (current_image) {
-    al_destroy_bitmap(current_image);
+  if (app_state->image_source) {
+    al_destroy_bitmap(app_state->image_source);
   }
-  al_destroy_font(font);
+  if (app_state->image_clone) {
+    al_destroy_bitmap(app_state->image_clone);
+  }
+
   al_destroy_display(display);
   al_destroy_timer(timer);
   al_destroy_event_queue(queue);
