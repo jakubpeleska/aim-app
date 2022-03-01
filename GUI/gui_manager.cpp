@@ -36,7 +36,6 @@ void GUI::on_click(ALLEGRO_MOUSE_EVENT event) {
 }
 
 void GUI::update_buffer(int width) {
-  cout << "update gui buffer!" <<endl;
   if (_buffer) {
     al_destroy_bitmap(_buffer);
   }

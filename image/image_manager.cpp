@@ -76,26 +76,6 @@ bool Image_manager::save_image_file(ALLEGRO_BITMAP *image,
   return ret;
 }
 
-void Image_manager::update_image(ALLEGRO_BITMAP *source,
-                                 ALLEGRO_BITMAP *target) {
-  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
-  al_set_target_bitmap(target);
-  al_lock_bitmap(target, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
-  al_lock_bitmap(source, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
-  int width = al_get_bitmap_width(source),
-      height = al_get_bitmap_height(source);
-  for (int y = 0; y < height; y++) {
-    for (int x = 0; x < width; x++) {
-      ALLEGRO_COLOR color = al_get_pixel(source, x, y);
-      apply_all(color);
-      al_put_pixel(x, y, color);
-    }
-  }
-  al_unlock_bitmap(source);
-  al_unlock_bitmap(target);
-  al_set_target_bitmap(old_target);
-}
-
 void Image_manager::apply_contrast(ALLEGRO_COLOR &color, float contrast) {
   color.r *= contrast;
   color.g *= contrast;
@@ -125,6 +105,28 @@ void Image_manager::apply_all(ALLEGRO_COLOR &color) {
     color.g = min(max((double)color.g, 0.0), 1.0);
     color.b = min(max((double)color.b, 0.0), 1.0);
   }
+}
+
+void Image_manager::update_image(ALLEGRO_BITMAP *source,
+                                 ALLEGRO_BITMAP *target) {
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  al_set_target_bitmap(target);
+  al_lock_bitmap(target, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
+  al_lock_bitmap(source, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+  int width = al_get_bitmap_width(source),
+      height = al_get_bitmap_height(source);
+  // iterating over all pixels of the image
+  for (int y = 0; y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      ALLEGRO_COLOR color = al_get_pixel(source, x, y);
+      // apply all pixel modifications
+      apply_all(color);
+      al_put_pixel(x, y, color);
+    }
+  }
+  al_unlock_bitmap(source);
+  al_unlock_bitmap(target);
+  al_set_target_bitmap(old_target);
 }
 
 void Image_manager::delta_brightness(float delta) {
