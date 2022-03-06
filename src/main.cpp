@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <functional>
 #include <iostream>
+#include <string>
 
 #include <allegro5/allegro5.h>
 #include <allegro5/allegro_font.h>
@@ -12,9 +13,6 @@
 #include <allegro5/color.h>
 #include <allegro5/display.h>
 #include <allegro5/keycodes.h>
-#include <ostream>
-#include <string>
-#include <vector>
 
 #include "GUI/button.hpp"
 #include "GUI/gui_manager.hpp"
@@ -209,8 +207,8 @@ int main() {
 
     if (redraw && al_is_event_queue_empty(queue)) {
 
-      image_manager->update_image(app_state->image_source,
-                                  app_state->image_clone);
+      //image_manager->update_image(app_state->image_source,
+        //                          app_state->image_clone);
 
       al_set_target_backbuffer(display);
       al_clear_to_color(al_map_rgb(0, 0, 0));

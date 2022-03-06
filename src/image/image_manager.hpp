@@ -2,6 +2,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <cmath>
 
 #include <allegro5/allegro5.h>
 #include <allegro5/allegro_image.h>
@@ -9,6 +10,9 @@
 #include <allegro5/color.h>
 
 using namespace std;
+
+#define REAL 0
+#define IMAG 1
 
 class Image_manager {
 public:
@@ -27,6 +31,8 @@ public:
   void toggle_monochrome();
   void delta_monochrome_threshold();
   void reset();
+
+  void amplitude(ALLEGRO_BITMAP *image);
 
   bool _monochrome = false;
   float _brightness = 0, _contrast = 1, _monochrome_threshold = 0.5;

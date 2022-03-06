@@ -1,10 +1,8 @@
 #pragma once
 
-#include <algorithm>
+#include <fftw3.h>
+#include <iostream>
 #include <ostream>
-
-#include <allegro5/bitmap_io.h>
-#include <allegro5/color.h>
 
 #include "image_manager.hpp"
 
@@ -146,4 +144,53 @@ void Image_manager::reset() {
   _monochrome = false;
   _brightness = 0;
   _contrast = 1;
+}
+
+void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
+  if (!image)
+    return;
+  int w = al_get_bitmap_width(image), h = al_get_bitmap_height(image);
+  double *in = new double[w * h];
+  fftw_complex *out = new fftw_complex[(w / 2 + 1) * h];
+  ALLEGRO_COLOR c;
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+  for (int i = 0; i < h; i++) {
+    for (int j = 0; j < w; j++) {
+      c = al_get_pixel(image, j, i);
+      in[w * i + j] = (c.r * 0.299 + c.g * 0.587 + c.b * 0.114);
+    }
+  }
+  al_unlock_bitmap(image);
+  fftw_plan p = fftw_plan_dft_r2c_2d(h, w, in, out, FFTW_ESTIMATE);
+  fftw_execute(p);
+
+  cout << "fftw was executed!" << endl;
+  double mi = 1000000, mx = -1000000;
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  al_set_target_bitmap(image);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+  int half_w = w / 2, half_h = h / 2;
+  /* for (int i = 0; i < h * (half_w + 1); i++) {
+    in[i] = sqrt(out[i][REAL] * out[i][REAL] + out[i][IMAG] * out[i][IMAG]);
+  } */
+  for (int i = 0; i < h; i++) {
+    for (int j = 0; j < half_w + 1; j++) {
+      double ampl = sqrt(
+          out[i * (half_w + 1) + j][REAL] * out[i * (half_w + 1) + j][REAL] +
+          out[i * (half_w + 1) + j][IMAG] * out[i * (half_w + 1) + j][IMAG]);
+      al_put_pixel(half_w - j, i <= half_h ? half_h - i : 3 * half_h - i,
+                   al_map_rgb_f(ampl/60, ampl/60, ampl/60));
+      al_put_pixel(half_w + j, i <= half_h ? half_h - i : 3 * half_h - i,
+                   al_map_rgb_f(ampl/60, ampl/60, ampl/60));
+    }
+  }
+
+  cout << endl;
+
+  cout << mi << "  " << mx << endl;
+  al_unlock_bitmap(image);
+  al_set_target_bitmap(old_target);
+
+  delete[] in;
+  delete[] out;
 }
