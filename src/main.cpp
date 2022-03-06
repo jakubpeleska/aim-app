@@ -127,11 +127,12 @@ int main() {
   GUI *gui_manager = new GUI(display);
   create_buttons(gui_manager, image_manager, app_state);
 
-  app_state->image_source = al_load_bitmap("./mysha.png");
+  app_state->image_source = al_load_bitmap("../images/test.png");
   if (!app_state->image_source) {
     app_state->image_source = nullptr;
   } else {
     app_state->image_clone = al_clone_bitmap(app_state->image_source);
+    // image_manager->amplitude(app_state->image_clone);
   }
 
   bool redraw = true, done = false;
