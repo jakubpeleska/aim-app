@@ -24,6 +24,7 @@ public:
     if (!font) {
       font = al_create_builtin_font();
     }
+    line_height = al_get_font_line_height(font);
   };
 
   Button(int x, int y, int w, int h, string *text,
@@ -38,6 +39,7 @@ public:
     if (!font) {
       font = al_create_builtin_font();
     }
+    line_height = al_get_font_line_height(font) + 5;
   };
   Button(int x, int y, int w, int h, string text, function<void(void)> on_click,
          ALLEGRO_COLOR bg_color) {
@@ -51,6 +53,7 @@ public:
     if (!font) {
       font = al_create_builtin_font();
     }
+    line_height = al_get_font_line_height(font) + 5;
   };
   Button(int x, int y, int w, int h, string text, function<void(void)> on_click,
          ALLEGRO_COLOR bg_color, ALLEGRO_COLOR text_color) {
@@ -65,10 +68,12 @@ public:
     if (!font) {
       font = al_create_builtin_font();
     }
+    line_height = al_get_font_line_height(font) + 5;
   };
   void render();
   void on_click();
   int x, y, w, h;
+  int line_height;
   string *text;
 
 private:
