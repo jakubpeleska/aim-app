@@ -121,6 +121,10 @@ void Image_manager::update_image(ALLEGRO_BITMAP *source,
   al_unlock_bitmap(source);
   al_unlock_bitmap(target);
   al_set_target_bitmap(old_target);
+
+  if(_amplitude){
+    amplitude(target);
+  }
 }
 
 void Image_manager::delta_brightness(float delta) {
@@ -136,8 +140,11 @@ void Image_manager::delta_contrast(float delta) {
 void Image_manager::toggle_monochrome() { _monochrome = !_monochrome; }
 void Image_manager::delta_monochrome_threshold() {}
 
+void Image_manager::toggle_amplitude() { _amplitude = !_amplitude;}
+
 void Image_manager::reset() {
   _monochrome = false;
+  _amplitude = false;
   _brightness = 0;
   _contrast = 1;
 }
@@ -160,6 +167,8 @@ void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
   fftw_plan p = fftw_plan_dft_r2c_2d(h, w, in, out, FFTW_ESTIMATE);
   fftw_execute(p);
 
+  cout << "fftw was executed!" << endl;
+
   ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
   al_set_target_bitmap(image);
   al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
@@ -170,12 +179,11 @@ void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
           out[i * (half_w + 1) + j][REAL] * out[i * (half_w + 1) + j][REAL] +
           out[i * (half_w + 1) + j][IMAG] * out[i * (half_w + 1) + j][IMAG]);
       al_put_pixel(half_w - j, i <= half_h ? half_h - i : 3 * half_h - i,
-                   al_map_rgb_f(ampl/60, ampl/60, ampl/60));
+                   al_map_rgb_f(ampl / 60, ampl / 60, ampl / 60));
       al_put_pixel(half_w + j, i <= half_h ? half_h - i : 3 * half_h - i,
-                   al_map_rgb_f(ampl/60, ampl/60, ampl/60));
+                   al_map_rgb_f(ampl / 60, ampl / 60, ampl / 60));
     }
   }
-
   al_unlock_bitmap(image);
   al_set_target_bitmap(old_target);
 

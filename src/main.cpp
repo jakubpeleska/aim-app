@@ -74,11 +74,23 @@ void create_buttons(GUI *gui, Image_manager *manager, App_state *state) {
         monochrome_text->assign(manager->_monochrome ? "Monochrome on"
                                                      : "Monochrome off");
       }));
+
+  string *amplitude_text = new string(
+      manager->_amplitude ? "FFT Amplitude on" : "FFT Amplitude off");
   gui->buttons.push_back(
-      new Button(575, 0, 100, 50, "Reset", [manager, monochrome_text]() {
+      new Button(575, 0, 100, 50, amplitude_text, [manager, amplitude_text]() {
+        manager->toggle_amplitude();
+        amplitude_text->assign(manager->_amplitude ? "FFT Amplitude on"
+                                                   : "FFT Amplitude off");
+      }));
+
+  gui->buttons.push_back(
+      new Button(680, 0, 100, 50, "Reset", [manager, monochrome_text]() {
         manager->reset();
         monochrome_text->assign("Monochrome off");
       }));
+
+  
 }
 
 int main() {
@@ -125,12 +137,11 @@ int main() {
   GUI *gui_manager = new GUI(display);
   create_buttons(gui_manager, image_manager, app_state);
 
-  app_state->image_source = al_load_bitmap("../images/test.png");
+  app_state->image_source = al_load_bitmap("./images/lena_gray.png");
   if (!app_state->image_source) {
     app_state->image_source = nullptr;
   } else {
     app_state->image_clone = al_clone_bitmap(app_state->image_source);
-    // image_manager->amplitude(app_state->image_clone);
   }
 
   bool redraw = true, done = false;
@@ -143,12 +154,11 @@ int main() {
     switch (event.type) {
 
     case ALLEGRO_EVENT_TIMER:
-      redraw = true;
       break;
 
     case ALLEGRO_EVENT_MOUSE_BUTTON_DOWN:
       if (event.mouse.button & 1) {
-        gui_manager->on_click(*(ALLEGRO_MOUSE_EVENT *)&event);
+        redraw = gui_manager->on_click(*(ALLEGRO_MOUSE_EVENT *)&event);
       }
       break;
 
@@ -165,35 +175,45 @@ int main() {
       switch (event.keyboard.keycode) {
       case ALLEGRO_KEY_PAD_PLUS:
         app_state->image_scale = min(5.0, app_state->image_scale + 0.1);
+        redraw = true;
         break;
       case ALLEGRO_KEY_MINUS:
       case ALLEGRO_KEY_PAD_MINUS:
         app_state->image_scale = max(0.1, app_state->image_scale - 0.1);
+        redraw = true;
         break;
       case ALLEGRO_KEY_O:
         load_image(image_manager, app_state);
+        redraw = true;
         break;
       case ALLEGRO_KEY_S:
         image_manager->save_image_file(app_state->image_clone, NULL);
+        redraw = true;
         break;
       case ALLEGRO_KEY_R:
         app_state->image_scale = 1.0;
         image_manager->reset();
+        redraw = true;
         break;
       case ALLEGRO_KEY_B:
         image_manager->toggle_monochrome();
+        redraw = true;
         break;
       case ALLEGRO_KEY_UP:
         image_manager->delta_brightness(0.1);
+        redraw = true;
         break;
       case ALLEGRO_KEY_DOWN:
         image_manager->delta_brightness(-0.1);
+        redraw = true;
         break;
       case ALLEGRO_KEY_LEFT:
         image_manager->delta_contrast(1.0 / 1.1);
+        redraw = true;
         break;
       case ALLEGRO_KEY_RIGHT:
         image_manager->delta_contrast(1.1);
+        redraw = true;
         break;
       default:
         break;
@@ -205,10 +225,11 @@ int main() {
       break;
     }
 
-    if (redraw && al_is_event_queue_empty(queue)) {
+    if (redraw && al_is_event_queue_empty(queue) &&
+        app_state->image_source != nullptr) {
 
-      //image_manager->update_image(app_state->image_source,
-        //                          app_state->image_clone);
+      image_manager->update_image(app_state->image_source,
+                                  app_state->image_clone);
 
       al_set_target_backbuffer(display);
       al_clear_to_color(al_map_rgb(0, 0, 0));

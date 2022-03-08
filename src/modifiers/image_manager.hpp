@@ -34,9 +34,10 @@ public:
   void delta_monochrome_threshold();
   void reset();
 
+  void toggle_amplitude();
   void amplitude(ALLEGRO_BITMAP *image);
 
-  bool _monochrome = false;
+  bool _monochrome = false, _amplitude = false;
   float _brightness = 0, _contrast = 1, _monochrome_threshold = 0.5;
 
 private:

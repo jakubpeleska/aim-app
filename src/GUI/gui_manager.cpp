@@ -16,20 +16,22 @@ void GUI::render() {
   al_set_target_bitmap(old_target);
 
   _x_offset = (width - (max_x - min_x)) / 2;
-  al_draw_scaled_bitmap(_buffer, min_x, 0, max_x - min_x + 2, height, _x_offset, 0,
-                        max_x - min_x + 2, height, 0);
+  al_draw_scaled_bitmap(_buffer, min_x, 0, max_x - min_x + 2, height, _x_offset,
+                        0, max_x - min_x + 2, height, 0);
 }
 
-void GUI::on_click(ALLEGRO_MOUSE_EVENT event) {
+bool GUI::on_click(ALLEGRO_MOUSE_EVENT event) {
   if (event.display != _parent_display)
-    return;
+    return false;
   int x = event.x, y = event.y;
   for (auto &b : buttons) {
     if (b->x + _x_offset <= x && b->x + b->w + _x_offset >= x && b->y <= y &&
         b->y + b->h >= y) {
-      return b->on_click();
+      b->on_click();
+      return true;
     }
   }
+  return false;
 }
 
 void GUI::update_buffer(int width) {

@@ -20,7 +20,7 @@ public:
     _buffer = al_create_bitmap(width, height);
   }
   void render();
-  void on_click(ALLEGRO_MOUSE_EVENT click_event);
+  bool on_click(ALLEGRO_MOUSE_EVENT click_event);
   void update_buffer(int width);
   vector<Button *> buttons;
 
