@@ -9,6 +9,8 @@
 #include <allegro5/allegro_native_dialog.h>
 #include <allegro5/color.h>
 
+#include <fftw3.h>
+
 using namespace std;
 
 #define REAL 0

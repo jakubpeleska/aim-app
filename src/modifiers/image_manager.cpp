@@ -1,9 +1,5 @@
 #pragma once
 
-#include <fftw3.h>
-#include <iostream>
-#include <ostream>
-
 #include "image_manager.hpp"
 
 ALLEGRO_BITMAP *Image_manager::open_image_file(const char *init_path) {
@@ -164,15 +160,10 @@ void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
   fftw_plan p = fftw_plan_dft_r2c_2d(h, w, in, out, FFTW_ESTIMATE);
   fftw_execute(p);
 
-  cout << "fftw was executed!" << endl;
-  double mi = 1000000, mx = -1000000;
   ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
   al_set_target_bitmap(image);
   al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
   int half_w = w / 2, half_h = h / 2;
-  /* for (int i = 0; i < h * (half_w + 1); i++) {
-    in[i] = sqrt(out[i][REAL] * out[i][REAL] + out[i][IMAG] * out[i][IMAG]);
-  } */
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < half_w + 1; j++) {
       double ampl = sqrt(
@@ -185,9 +176,6 @@ void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
     }
   }
 
-  cout << endl;
-
-  cout << mi << "  " << mx << endl;
   al_unlock_bitmap(image);
   al_set_target_bitmap(old_target);
 

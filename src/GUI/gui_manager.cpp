@@ -1,8 +1,5 @@
 #include "gui_manager.hpp"
 
-#include <iostream>
-#include <ostream>
-
 void GUI::render() {
   al_draw_filled_rectangle(0, 0, width, height, al_map_rgb_f(0.71, 1, 1));
   ALLEGRO_BITMAP *old_target = al_get_target_bitmap();

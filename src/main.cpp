@@ -16,7 +16,7 @@
 
 #include "GUI/button.hpp"
 #include "GUI/gui_manager.hpp"
-#include "image/image_manager.hpp"
+#include "modifiers/image_manager.hpp"
 
 using namespace std;
 
