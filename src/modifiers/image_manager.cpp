@@ -1,6 +1,7 @@
 #pragma once
 
 #include "image_manager.hpp"
+#include <cmath>
 
 ALLEGRO_BITMAP *Image_manager::open_image_file(const char *init_path) {
   if (!init_path) {
@@ -154,7 +155,8 @@ void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
     return;
   int w = al_get_bitmap_width(image), h = al_get_bitmap_height(image);
   double *in = new double[w * h];
-  fftw_complex *out = new fftw_complex[(w / 2 + 1) * h];
+  int half_w = w / 2 + 1, half_h = (h / 2.0) + 0.5;
+  fftw_complex *out = new fftw_complex[half_w * h];
   ALLEGRO_COLOR c;
   al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
   for (int i = 0; i < h; i++) {
@@ -170,17 +172,15 @@ void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
   ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
   al_set_target_bitmap(image);
   al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
-  int half_w = w / 2, half_h = h / 2;
   for (int i = 0; i < h; i++) {
-    for (int j = 0; j < half_w + 1; j++) {
-      double ampl = sqrt(
-          out[i * (half_w + 1) + j][REAL] * out[i * (half_w + 1) + j][REAL] +
-          out[i * (half_w + 1) + j][IMAG] * out[i * (half_w + 1) + j][IMAG]);
-      ampl /= 60;
+    for (int j = 0; j < half_w; j++) {
+      double ampl = sqrt(out[i * half_w + j][REAL] * out[i * half_w + j][REAL] +
+                         out[i * half_w + j][IMAG] * out[i * half_w + j][IMAG]);
+      ampl = ampl < 1.0 ? 0.0 : log(ampl) / log(1000);
       ampl = max(0.0, min(1.0, ampl));
-      al_put_pixel(half_w - j, i <= half_h ? half_h - i : 3 * half_h - i,
+      al_put_pixel(half_w - 1 - j, half_h - i + (i / (half_h + 1)) * h,
                    al_map_rgb_f(ampl, ampl, ampl));
-      al_put_pixel(half_w + j, i <= half_h ? half_h - i : 3 * half_h - i,
+      al_put_pixel(half_w - 1 + j, half_h - i + (i / (half_h + 1)) * h,
                    al_map_rgb_f(ampl, ampl, ampl));
     }
   }
