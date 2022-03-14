@@ -69,7 +69,7 @@ void create_buttons(GUI *gui, Image_manager *manager, App_state *state) {
   string *monochrome_text =
       new string(manager->_monochrome ? "Monochrome on" : "Monochrome off");
   gui->buttons.push_back(new Button(
-      420, 0, 150, 50, monochrome_text, [manager, monochrome_text]() {
+      420, 0, 100, 50, monochrome_text, [manager, monochrome_text]() {
         manager->toggle_monochrome();
         monochrome_text->assign(manager->_monochrome ? "Monochrome on"
                                                      : "Monochrome off");
@@ -78,14 +78,14 @@ void create_buttons(GUI *gui, Image_manager *manager, App_state *state) {
   string *amplitude_text = new string(
       manager->_amplitude ? "FFT Amplitude on" : "FFT Amplitude off");
   gui->buttons.push_back(
-      new Button(575, 0, 100, 50, amplitude_text, [manager, amplitude_text]() {
+      new Button(525, 0, 100, 50, amplitude_text, [manager, amplitude_text]() {
         manager->toggle_amplitude();
         amplitude_text->assign(manager->_amplitude ? "FFT Amplitude on"
                                                    : "FFT Amplitude off");
       }));
 
   gui->buttons.push_back(
-      new Button(680, 0, 100, 50, "Reset", [manager, monochrome_text]() {
+      new Button(630, 0, 100, 50, "Reset", [manager, monochrome_text]() {
         manager->reset();
         monochrome_text->assign("Monochrome off");
       }));
