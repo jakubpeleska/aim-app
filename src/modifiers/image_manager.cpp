@@ -155,7 +155,7 @@ void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
     return;
   int w = al_get_bitmap_width(image), h = al_get_bitmap_height(image);
   double *in = new double[w * h];
-  int half_w = w / 2 + 1, half_h = (h / 2.0) + 0.5;
+  int half_w = w / 2 + 1, half_h = h / 2;
   fftw_complex *out = new fftw_complex[half_w * h];
   ALLEGRO_COLOR c;
   al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
@@ -180,7 +180,7 @@ void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
       ampl = max(0.0, min(1.0, ampl));
       al_put_pixel(half_w - 1 - j, half_h - i + (i / (half_h + 1)) * h,
                    al_map_rgb_f(ampl, ampl, ampl));
-      al_put_pixel(half_w - 1 + j, half_h - i + (i / (half_h + 1)) * h,
+      al_put_pixel(half_w - 1 + j, half_h + i - (i / (h - half_h)) * h,
                    al_map_rgb_f(ampl, ampl, ampl));
     }
   }
