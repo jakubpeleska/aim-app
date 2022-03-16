@@ -176,7 +176,7 @@ void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
     for (int j = 0; j < half_w; j++) {
       double ampl = sqrt(out[i * half_w + j][REAL] * out[i * half_w + j][REAL] +
                          out[i * half_w + j][IMAG] * out[i * half_w + j][IMAG]);
-      ampl = ampl < 1.0 ? 0.0 : log(ampl) / log(1000);
+      ampl = log(ampl + 1) / log(1000);
       ampl = max(0.0, min(1.0, ampl));
       al_put_pixel(half_w - 1 - j, half_h - i + (i / (half_h + 1)) * h,
                    al_map_rgb_f(ampl, ampl, ampl));
