@@ -113,9 +113,9 @@ int main() {
   }
   al_register_event_source(queue, al_get_keyboard_event_source());
 
-  int display_w = 800, display_h = 800;
+  int display_w = 1000, display_h = 800;
   al_set_new_display_flags(ALLEGRO_RESIZABLE);
-  ALLEGRO_DISPLAY *display = al_create_display(800, 800);
+  ALLEGRO_DISPLAY *display = al_create_display(display_w, display_h);
   al_set_window_title(display, "Image Editor");
   al_register_event_source(queue, al_get_display_event_source(display));
 
@@ -169,6 +169,7 @@ int main() {
       display_w = event.display.width;
       gui_manager->update_buffer(display_w);
       al_acknowledge_resize(display);
+      redraw = true;
       break;
 
     case ALLEGRO_EVENT_KEY_DOWN:
