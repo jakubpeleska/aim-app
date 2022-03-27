@@ -84,13 +84,28 @@ void create_buttons(GUI *gui, Image_manager *manager, App_state *state) {
                                                    : "FFT Amplitude off");
       }));
 
+  string *blur_text =
+      new string(manager->_blur ? "Gaussian blur on" : "Gaussian blur off");
   gui->buttons.push_back(
-      new Button(630, 0, 100, 50, "Reset", [manager, monochrome_text]() {
+      new Button(630, 0, 100, 25, blur_text, [manager, blur_text]() {
+        manager->_blur = !manager->_blur;
+        blur_text->assign(manager->_blur ? "Gaussian blur on"
+                                         : "Gaussian blur off");
+      }));
+  gui->buttons.push_back(new Button(
+      630, 25, 25, 25, "1", [manager]() { manager->set_gauss_sigma(1); }));
+  gui->buttons.push_back(new Button(
+      655, 25, 25, 25, "2", [manager]() { manager->set_gauss_sigma(2); }));
+  gui->buttons.push_back(new Button(
+      680, 25, 25, 25, "5", [manager]() { manager->set_gauss_sigma(5); }));
+  gui->buttons.push_back(new Button(
+      705, 25, 25, 25, "10", [manager]() { manager->set_gauss_sigma(10); }));
+
+  gui->buttons.push_back(
+      new Button(735, 0, 100, 50, "Reset", [manager, monochrome_text]() {
         manager->reset();
         monochrome_text->assign("Monochrome off");
       }));
-
-  
 }
 
 int main() {
@@ -137,7 +152,7 @@ int main() {
   GUI *gui_manager = new GUI(display);
   create_buttons(gui_manager, image_manager, app_state);
 
-  app_state->image_source = al_load_bitmap("./images/lena_gray.png");
+  app_state->image_source = al_load_bitmap("./images/lena_color.png");
   if (!app_state->image_source) {
     app_state->image_source = nullptr;
   } else {

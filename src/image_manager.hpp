@@ -1,15 +1,22 @@
+#ifndef __IMG_MANAGER_HPP__
+#define __IMG_MANAGER_HPP__
+
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <string>
 #include <vector>
-#include <cmath>
 
 #include <allegro5/allegro5.h>
 #include <allegro5/allegro_image.h>
 #include <allegro5/allegro_native_dialog.h>
+#include <allegro5/bitmap.h>
+#include <allegro5/bitmap_lock.h>
 #include <allegro5/color.h>
 
 #include <fftw3.h>
+
+#include "./utils.hpp"
 
 using namespace std;
 
@@ -37,7 +44,11 @@ public:
   void toggle_amplitude();
   void amplitude(ALLEGRO_BITMAP *image);
 
-  bool _monochrome = false, _amplitude = false;
+  void set_gauss_sigma(double sigma);
+  void gaussian_blur_naive(ALLEGRO_BITMAP *image);
+  void gaussian_blur_separable(ALLEGRO_BITMAP *image);
+
+  bool _monochrome = false, _amplitude = false, _blur = false;
   float _brightness = 0, _contrast = 1, _monochrome_threshold = 0.5;
 
 private:
@@ -45,4 +56,10 @@ private:
   string _last_path;
   ALLEGRO_COLOR _black = al_map_rgb_f(0, 0, 0);
   ALLEGRO_COLOR _white = al_map_rgb_f(1, 1, 1);
+  double _gauss_sigma = 1.0;
+  vector<double> _gauss_kernel2d = gauss_kernel_2d(_gauss_sigma);
+  vector<double> _gauss_kernel1d = gauss_kernel_1d(_gauss_sigma);
+  int _gk_size = _gauss_kernel1d.size();
 };
+
+#endif //__IMG_MANAGER_HPP__

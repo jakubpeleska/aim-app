@@ -1,7 +1,8 @@
 #pragma once
 
 #include "image_manager.hpp"
-#include <cmath>
+#include <allegro5/bitmap.h>
+#include <allegro5/bitmap_lock.h>
 
 ALLEGRO_BITMAP *Image_manager::open_image_file(const char *init_path) {
   if (!init_path) {
@@ -126,6 +127,10 @@ void Image_manager::update_image(ALLEGRO_BITMAP *source,
   if (_amplitude) {
     amplitude(target);
   }
+
+  if (_blur) {
+    gaussian_blur_separable(target);
+  }
 }
 
 void Image_manager::delta_brightness(float delta) {
@@ -150,38 +155,46 @@ void Image_manager::reset() {
   _contrast = 1;
 }
 
-void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
-  if (!image)
-    return;
+double *image_2_array(ALLEGRO_BITMAP *image) {
   int w = al_get_bitmap_width(image), h = al_get_bitmap_height(image);
-  double *in = new double[w * h];
-  int half_w = w / 2 + 1, half_h = h / 2;
-  fftw_complex *out = new fftw_complex[half_w * h];
+  double *arr = new double[w * h];
   ALLEGRO_COLOR c;
   al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < w; j++) {
       c = al_get_pixel(image, j, i);
-      in[w * i + j] = (c.r * 0.299 + c.g * 0.587 + c.b * 0.114);
+      arr[w * i + j] = (c.r * 0.299 + c.g * 0.587 + c.b * 0.114);
     }
   }
   al_unlock_bitmap(image);
+  return arr;
+}
+
+void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
+  if (!image)
+    return;
+  int w = al_get_bitmap_width(image), h = al_get_bitmap_height(image);
+  int half_w = w / 2 + 1, half_h = h / 2;
+  double *in = image_2_array(image);
+  fftw_complex *out = new fftw_complex[half_w * h];
   fftw_plan p = fftw_plan_dft_r2c_2d(h, w, in, out, FFTW_MEASURE);
   fftw_execute(p);
 
   ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
   al_set_target_bitmap(image);
-  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
+  Color ampl_col;
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < half_w; j++) {
       double ampl = sqrt(out[i * half_w + j][REAL] * out[i * half_w + j][REAL] +
                          out[i * half_w + j][IMAG] * out[i * half_w + j][IMAG]);
       ampl = log(ampl + 1) / log(1000);
       ampl = max(0.0, min(1.0, ampl));
+      ampl_col = Color(ampl, ampl, ampl);
       al_put_pixel(half_w - 1 - j, half_h - i + (i / (half_h + 1)) * h,
-                   al_map_rgb_f(ampl, ampl, ampl));
+                   ampl_col);
       al_put_pixel(half_w - 1 + j, half_h + i - (i / (h - half_h)) * h,
-                   al_map_rgb_f(ampl, ampl, ampl));
+                   ampl_col);
     }
   }
   al_unlock_bitmap(image);
@@ -189,4 +202,97 @@ void Image_manager::amplitude(ALLEGRO_BITMAP *image) {
 
   delete[] in;
   delete[] out;
+}
+
+void Image_manager::set_gauss_sigma(double sigma) {
+  _gauss_sigma = sigma;
+  _gauss_kernel2d = gauss_kernel_2d(_gauss_sigma);
+  _gauss_kernel1d = gauss_kernel_1d(_gauss_sigma);
+  _gk_size = _gauss_kernel1d.size();
+}
+
+void Image_manager::gaussian_blur_naive(ALLEGRO_BITMAP *image) {
+  if (!image)
+    return;
+
+  ALLEGRO_BITMAP *image_copy = al_clone_bitmap(image);
+  int w = al_get_bitmap_width(image), h = al_get_bitmap_height(image);
+  int center = _gk_size / 2;
+
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  al_set_target_bitmap(image);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
+  al_lock_bitmap(image_copy, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+
+  for (int i = 0; i < h; i++) {
+    for (int j = 0; j < w; j++) {
+      Color blured;
+      for (int u = -center; u <= center; u++) {
+        for (int v = -center; v <= center; v++) {
+          blured += _gauss_kernel2d[(center + v) * _gk_size + (center + u)] *
+                    al_get_pixel(image_copy, max(0, min(w - 1, j + u)),
+                                 max(0, min(h - 1, i + v)));
+        }
+      }
+      al_put_pixel(j, i, blured);
+    }
+  }
+
+  al_unlock_bitmap(image);
+  al_unlock_bitmap(image_copy);
+
+  al_destroy_bitmap(image_copy);
+
+  al_set_target_bitmap(old_target);
+}
+
+void Image_manager::gaussian_blur_separable(ALLEGRO_BITMAP *image) {
+  if (!image)
+    return;
+
+  int w = al_get_bitmap_width(image), h = al_get_bitmap_height(image);
+  int center = _gk_size / 2;
+
+  ALLEGRO_BITMAP *temp_image = al_create_bitmap(w, h);
+
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  al_set_target_bitmap(temp_image);
+  al_lock_bitmap(temp_image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+
+  for (int i = 0; i < h; i++) {
+    for (int j = 0; j < w; j++) {
+      Color blured;
+      for (int u = -center; u <= center; u++) {
+        blured += _gauss_kernel1d[center + u] *
+                  al_get_pixel(image, max(0, min(w - 1, j + u)), i);
+      }
+      al_put_pixel(j, i, blured);
+    }
+  }
+
+  al_unlock_bitmap(image);
+  al_unlock_bitmap(temp_image);
+
+  al_set_target_bitmap(image);
+  al_lock_bitmap(temp_image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
+
+  for (int j = 0; j < w; j++) {
+    for (int i = 0; i < h; i++) {
+      Color blured;
+      for (int v = -center; v <= center; v++) {
+        blured += _gauss_kernel1d[center + v] *
+                  al_get_pixel(temp_image, j, max(0, min(h - 1, i + v)));
+      }
+      al_put_pixel(j, i, blured);
+    }
+  }
+
+  al_unlock_bitmap(image);
+  al_unlock_bitmap(temp_image);
+
+  al_destroy_bitmap(temp_image);
+
+  al_set_target_bitmap(old_target);
 }
