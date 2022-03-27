@@ -16,7 +16,9 @@
 
 #include <fftw3.h>
 
-#include "./utils.hpp"
+#include "color.hpp"
+#include "timer.hpp"
+#include "utils.hpp"
 
 using namespace std;
 

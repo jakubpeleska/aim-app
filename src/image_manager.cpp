@@ -1,8 +1,4 @@
-#pragma once
-
 #include "image_manager.hpp"
-#include <allegro5/bitmap.h>
-#include <allegro5/bitmap_lock.h>
 
 ALLEGRO_BITMAP *Image_manager::open_image_file(const char *init_path) {
   if (!init_path) {

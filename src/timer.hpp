@@ -3,19 +3,18 @@
 
 #include <chrono>
 
-using namespace std::chrono;
 
-class CTimer {
+class Timer {
 public:
-  void Start();
-  void Stop() ;
-  double GetSecs();
-  double GetMili();
-  double GetMicro();
-  double GetNano();
+  void start();
+  void stop() ;
+  double get_secs();
+  double get_mili();
+  double get_micro();
+  double get_nano();
 private:
-  time_point<system_clock> _startTime;
-  time_point<system_clock> _endTime;
+  std::chrono::time_point<std::chrono::system_clock> _start_time;
+  std::chrono::time_point<std::chrono::system_clock> _end_time;
 };
 
 #endif // __TIMER_HPP__
