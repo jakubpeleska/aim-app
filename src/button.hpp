@@ -1,4 +1,5 @@
-#pragma once
+#ifndef __BUTTON_HPP__
+#define __BUTTON_HPP__
 
 #include <functional>
 #include <string>
@@ -82,3 +83,5 @@ private:
   ALLEGRO_COLOR _shadow_color = al_map_rgb_f(0.2, 0.2, 0.2);
   function<void(void)> _on_click;
 };
+
+#endif //__BUTTON_HPP__

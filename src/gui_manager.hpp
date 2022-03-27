@@ -1,4 +1,5 @@
-#pragma once
+#ifndef __GUI_MANAGER_HPP__
+#define __GUI_MANAGER_HPP__
 
 #include <vector>
 
@@ -29,3 +30,5 @@ private:
   ALLEGRO_BITMAP *_buffer;
   ALLEGRO_DISPLAY *_parent_display;
 };
+
+#endif // __GUI_MANAGER_HPP__

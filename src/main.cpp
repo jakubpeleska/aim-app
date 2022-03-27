@@ -14,9 +14,9 @@
 #include <allegro5/display.h>
 #include <allegro5/keycodes.h>
 
-#include "GUI/button.hpp"
-#include "GUI/gui_manager.hpp"
-#include "modifiers/image_manager.hpp"
+#include "button.hpp"
+#include "gui_manager.hpp"
+#include "image_manager.hpp"
 
 using namespace std;
 
