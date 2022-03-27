@@ -25,8 +25,8 @@ DEPS = $(OBJECTS:.o=.d)
 COMPILE_FLAGS = -std=c++11 -Wall -Wextra -g
 INCLUDES = -I include/ -I /usr/local/include
 PKGCONFIG=allegro-5 allegro_font-5 allegro_dialog-5 allegro_image-5 allegro_primitives-5
-CFLAGS=-g -Wall -Wextra `pkg-config --cflags ${PKGCONFIG}`
-LDFLAGS=-lfftw3 `pkg-config --libs ${PKGCONFIG}`
+CFLAGS=-g -Wall -Wextra `pkg-config --cflags --libs ${PKGCONFIG}`
+LDFLAGS=-lfftw3
 
 .PHONY: default_target
 default_target: release
