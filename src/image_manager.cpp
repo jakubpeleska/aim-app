@@ -120,12 +120,16 @@ void Image_manager::update_image(ALLEGRO_BITMAP *source,
   al_unlock_bitmap(target);
   al_set_target_bitmap(old_target);
 
-  if (_amplitude) {
-    amplitude(target);
+  if (_blur) {
+    Timer timer;
+    timer.start();
+    gaussian_blur_separable(target);
+    timer.stop();
+    cout << "Sigma: " << _gauss_sigma << ", duration: "<< timer.get_mili() << " ms"<< endl;
   }
 
-  if (_blur) {
-    gaussian_blur_separable(target);
+  if (_amplitude) {
+    amplitude(target);
   }
 }
 
