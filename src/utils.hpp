@@ -13,13 +13,12 @@ inline double color_2_brightness(Color c)
 
 inline float gauss_1d(double sigma, double x)
 {
-  return std::exp(-((x * x) / (2 * sigma * sigma))) / (SQRT_2PI * sigma);
+  return std::exp(-((x * x) / (2 * sigma * sigma)));
 }
 
 inline double gauss_2d(double sigma, double x, double y)
 {
-  return std::exp(-((x * x + y * y) / (2 * sigma * sigma))) /
-         (M_PI * 2 * sigma * sigma);
+  return std::exp(-((x * x + y * y) / (2 * sigma * sigma)));
 }
 
 inline std::vector<double> gauss_kernel_1d(double sigma)
