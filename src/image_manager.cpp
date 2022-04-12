@@ -296,3 +296,117 @@ void Image_manager::gaussian_blur_separable(ALLEGRO_BITMAP *image) {
 
   al_set_target_bitmap(old_target);
 }
+
+void Image_manager::set_bilateral_sigma(double sigma)
+{
+  _bilat_sigma = sigma;
+}
+
+void Image_manager::gaussian_bilateral_filter(ALLEGRO_BITMAP *image)
+{
+  if (!image)
+    return;
+
+  int w = al_get_bitmap_width(image), h = al_get_bitmap_height(image);
+
+  ALLEGRO_BITMAP *simimilarity_image = al_create_bitmap(w * 4, h * 4);
+  ALLEGRO_BITMAP *temp_image1 = al_create_bitmap(w * 4, h * 4);
+  ALLEGRO_BITMAP *temp_image2 = al_create_bitmap(w * 4, h * 4);
+
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  al_set_target_bitmap(simimilarity_image);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READWRITE);
+  al_lock_bitmap(simimilarity_image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READWRITE);
+  al_lock_bitmap(temp_image1, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READWRITE);
+  al_lock_bitmap(temp_image2, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READWRITE);
+  for (int i = 0; i < h; i++)
+  {
+    for (int j = 0; j < w; j++)
+    {
+      Color pix = al_get_pixel(image, j, i);
+      double bright = color_2_brightness(pix);
+      for (int k = 0; k < 16; k++)
+      {
+        float sym = gauss_1d(0.1, log(bright / bilat_bright_diff[k]));
+        al_put_pixel(j + w * (k % 4), i + h * (k / 4), al_map_rgb_f(sym, sym, sym));
+      }
+    }
+  }
+
+  int center = _gk_size / 2;
+
+  al_set_target_bitmap(temp_image1);
+  for (int i = 0; i < h; i++)
+  {
+    for (int j = 0; j < w; j++)
+    {
+      for (int k = 0; k < 16; k++)
+      {
+        Color blured;
+        float sim_sum = 0;
+        for (int u = -center; u <= center; u++)
+        {
+          int x = j + u;
+          x = x < 0 || x >= w ? j - u : x;
+          float similarity = al_get_pixel(simimilarity_image, x + w * (k % 4), i + h * (k / 4)).r;
+          sim_sum += similarity * _gauss_kernel1d[center + u];
+          blured += similarity * _gauss_kernel1d[center + u] * al_get_pixel(image, x, i);
+        }
+        blured /= sim_sum;
+        al_put_pixel(j + w * (k % 4), i + h * (k / 4), blured);
+      }
+    }
+  }
+  al_set_target_bitmap(temp_image2);
+  for (int j = 0; j < w; j++)
+  {
+    for (int i = 0; i < h; i++)
+    {
+      for (int k = 0; k < 16; k++)
+      {
+        Color blured;
+        float sim_sum = 0;
+        for (int v = -center; v <= center; v++)
+        {
+          int y = i + v;
+          y = y < 0 || y >= h ? i - v : y;
+          float similarity = al_get_pixel(simimilarity_image, j + w * (k % 4), y + h * (k / 4)).r;
+          sim_sum += similarity * _gauss_kernel1d[center + v];
+          blured += similarity * _gauss_kernel1d[center + v] * al_get_pixel(temp_image1, j + w * (k % 4), y + h * (k / 4));
+        }
+        blured /= sim_sum;
+        al_put_pixel(j + w * (k % 4), i + h * (k / 4), blured);
+      }
+    }
+  }
+
+  al_set_target_bitmap(image);
+  for (int y = 0; y < h; y++)
+  {
+    for (int x = 0; x < w; x++)
+    {
+      Color pix = al_get_pixel(image, x, y);
+      double bright = color_2_brightness(pix) / 0.06666666;
+      int i = bright;
+      int j = i + 1;
+      Color w1 = (j - bright) * al_get_pixel(temp_image2, x + w * (i % 4), y + h * (i / 4));
+      Color w2 = (bright - i) * al_get_pixel(temp_image2, x + w * (j % 4), y + h * (j / 4));
+      al_put_pixel(x, y, w1 + w2);
+    }
+  }
+
+  al_unlock_bitmap(image);
+  al_unlock_bitmap(simimilarity_image);
+  al_unlock_bitmap(temp_image1);
+  al_unlock_bitmap(temp_image2);
+
+  save_image_file(simimilarity_image, "./art/test.png");
+  save_image_file(temp_image1, "./art/test.png");
+  save_image_file(temp_image2, "./art/test.png");
+
+  al_destroy_bitmap(simimilarity_image);
+  al_destroy_bitmap(temp_image1);
+  al_destroy_bitmap(temp_image2);
+
+  al_set_target_bitmap(old_target);
+}
