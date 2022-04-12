@@ -121,17 +121,17 @@ void create_buttons(GUI *gui, Image_manager *manager, App_state *state)
         manager->_bilateral_filter = !manager->_bilateral_filter;
         bilateral_text->assign(manager->_bilateral_filter ? "Bilateral filter on" : "Bilateral filter off"); }));
   gui->buttons.push_back(new Button(
-      735, 25, 25, 25, "3", [manager]()
-      { manager->set_bilateral_sigma(3.0); }));
+      735, 25, 25, 25, ".1", [manager]()
+      { manager->set_bilateral_sigma(.1); }));
   gui->buttons.push_back(new Button(
-      760, 25, 25, 25, "10", [manager]()
-      { manager->set_bilateral_sigma(10.0); }));
+      760, 25, 25, 25, ".2", [manager]()
+      { manager->set_bilateral_sigma(.2); }));
   gui->buttons.push_back(new Button(
-      785, 25, 25, 25, "30", [manager]()
-      { manager->set_bilateral_sigma(30.0); }));
+      785, 25, 25, 25, ".5", [manager]()
+      { manager->set_bilateral_sigma(.5); }));
   gui->buttons.push_back(new Button(
-      810, 25, 25, 25, "90", [manager]()
-      { manager->set_bilateral_sigma(90.0); }));
+      810, 25, 25, 25, "1", [manager]()
+      { manager->set_bilateral_sigma(1); }));
 
   gui->buttons.push_back(
       new Button(840, 0, 100, 50, "Reset", [manager, monochrome_text]()
