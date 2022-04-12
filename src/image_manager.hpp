@@ -50,7 +50,10 @@ public:
   void gaussian_blur_naive(ALLEGRO_BITMAP *image);
   void gaussian_blur_separable(ALLEGRO_BITMAP *image);
 
-  bool _monochrome = false, _amplitude = false, _blur = false;
+  void set_bilateral_sigma(double sigma);
+  void gaussian_bilateral_filter(ALLEGRO_BITMAP *image);
+
+  bool _monochrome = false, _amplitude = false, _blur = false, _bilateral_filter = false;
   float _brightness = 0, _contrast = 1, _monochrome_threshold = 0.5;
 
 private:
@@ -62,6 +65,7 @@ private:
   vector<double> _gauss_kernel2d = gauss_kernel_2d(_gauss_sigma);
   vector<double> _gauss_kernel1d = gauss_kernel_1d(_gauss_sigma);
   int _gk_size = _gauss_kernel1d.size();
+  double _bilat_sigma = 3;
 };
 
 #endif //__IMG_MANAGER_HPP__

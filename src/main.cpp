@@ -20,15 +20,20 @@
 
 using namespace std;
 
-struct App_state {
+int display_w = 1000, display_h = 1000;
+
+struct App_state
+{
   ALLEGRO_BITMAP *image_source = nullptr;
   ALLEGRO_BITMAP *image_clone = nullptr;
   float image_scale = 1;
 };
 
-void load_image(Image_manager *manager, App_state *state) {
+void load_image(Image_manager *manager, App_state *state)
+{
   ALLEGRO_BITMAP *temp_image = manager->open_image_file(NULL);
-  if (temp_image) {
+  if (temp_image)
+  {
     state->image_scale = 1;
     al_destroy_bitmap(state->image_source);
     al_destroy_bitmap(state->image_clone);
@@ -37,78 +42,106 @@ void load_image(Image_manager *manager, App_state *state) {
   }
 }
 
-void create_buttons(GUI *gui, Image_manager *manager, App_state *state) {
+void create_buttons(GUI *gui, Image_manager *manager, App_state *state)
+{
   gui->buttons.push_back(
       new Button(0, 0, 100, 50, "Open Image",
-                 [manager, state]() { load_image(manager, state); }));
+                 [manager, state]()
+                 { load_image(manager, state); }));
   gui->buttons.push_back(
-      new Button(105, 0, 100, 50, "Save Image", [manager, state]() {
-        manager->save_image_file(state->image_clone, NULL);
-      }));
+      new Button(105, 0, 100, 50, "Save Image", [manager, state]()
+                 { manager->save_image_file(state->image_clone, NULL); }));
 
   gui->buttons.push_back(
       new Button(210, 0, 100, 25, "Brightness", [manager, state]() {}));
   gui->buttons.push_back(new Button(
-      210, 25, 50, 25, "+", [manager]() { manager->delta_brightness(0.1); }));
+      210, 25, 50, 25, "+", [manager]()
+      { manager->delta_brightness(0.1); }));
   gui->buttons.push_back(new Button(
-      260, 25, 50, 25, "-", [manager]() { manager->delta_brightness(-0.1); }));
+      260, 25, 50, 25, "-", [manager]()
+      { manager->delta_brightness(-0.1); }));
   gui->buttons.push_back(new Button(315, 0, 100, 25, "Contrast", []() {}));
   gui->buttons.push_back(new Button(
-      315, 25, 50, 25, "+", [manager]() { manager->delta_contrast(1.1); }));
-  gui->buttons.push_back(new Button(365, 25, 50, 25, "-", [manager]() {
-    manager->delta_contrast(1.0 / 1.1);
-  }));
+      315, 25, 50, 25, "+", [manager]()
+      { manager->delta_contrast(1.1); }));
+  gui->buttons.push_back(new Button(365, 25, 50, 25, "-", [manager]()
+                                    { manager->delta_contrast(1.0 / 1.1); }));
 
   gui->buttons.push_back(new Button(315, 0, 100, 25, "Contrast", []() {}));
   gui->buttons.push_back(new Button(
-      315, 25, 50, 25, "+", [manager]() { manager->delta_contrast(1.1); }));
-  gui->buttons.push_back(new Button(365, 25, 50, 25, "-", [manager]() {
-    manager->delta_contrast(1.0 / 1.1);
-  }));
+      315, 25, 50, 25, "+", [manager]()
+      { manager->delta_contrast(1.1); }));
+  gui->buttons.push_back(new Button(365, 25, 50, 25, "-", [manager]()
+                                    { manager->delta_contrast(1.0 / 1.1); }));
 
   string *monochrome_text =
       new string(manager->_monochrome ? "Monochrome on" : "Monochrome off");
   gui->buttons.push_back(new Button(
-      420, 0, 100, 50, monochrome_text, [manager, monochrome_text]() {
+      420, 0, 100, 50, monochrome_text, [manager, monochrome_text]()
+      {
         manager->toggle_monochrome();
         monochrome_text->assign(manager->_monochrome ? "Monochrome on"
-                                                     : "Monochrome off");
-      }));
+                                                     : "Monochrome off"); }));
 
   string *amplitude_text = new string(
       manager->_amplitude ? "FFT Amplitude on" : "FFT Amplitude off");
   gui->buttons.push_back(
-      new Button(525, 0, 100, 50, amplitude_text, [manager, amplitude_text]() {
+      new Button(525, 0, 100, 50, amplitude_text, [manager, amplitude_text]()
+                 {
         manager->toggle_amplitude();
         amplitude_text->assign(manager->_amplitude ? "FFT Amplitude on"
-                                                   : "FFT Amplitude off");
-      }));
+                                                   : "FFT Amplitude off"); }));
 
   string *blur_text =
       new string(manager->_blur ? "Gaussian blur on" : "Gaussian blur off");
   gui->buttons.push_back(
-      new Button(630, 0, 100, 25, blur_text, [manager, blur_text]() {
+      new Button(630, 0, 100, 25, blur_text, [manager, blur_text]()
+                 {
         manager->_blur = !manager->_blur;
         blur_text->assign(manager->_blur ? "Gaussian blur on"
-                                         : "Gaussian blur off");
-      }));
+                                         : "Gaussian blur off"); }));
   gui->buttons.push_back(new Button(
-      630, 25, 25, 25, "1", [manager]() { manager->set_gauss_sigma(1); }));
+      630, 25, 25, 25, "1", [manager]()
+      { manager->set_gauss_sigma(1); }));
   gui->buttons.push_back(new Button(
-      655, 25, 25, 25, "2", [manager]() { manager->set_gauss_sigma(2); }));
+      655, 25, 25, 25, "2", [manager]()
+      { manager->set_gauss_sigma(2); }));
   gui->buttons.push_back(new Button(
-      680, 25, 25, 25, "5", [manager]() { manager->set_gauss_sigma(5); }));
+      680, 25, 25, 25, "5", [manager]()
+      { manager->set_gauss_sigma(5); }));
   gui->buttons.push_back(new Button(
-      705, 25, 25, 25, "10", [manager]() { manager->set_gauss_sigma(10); }));
+      705, 25, 25, 25, "10", [manager]()
+      { manager->set_gauss_sigma(10); }));
+
+  string *bilateral_text =
+      new string(manager->_bilateral_filter ? "Bilateral filter on" : "Bilateral filter off");
+  gui->buttons.push_back(
+      new Button(735, 0, 100, 25, bilateral_text, [manager, bilateral_text]()
+                 {
+        manager->_bilateral_filter = !manager->_bilateral_filter;
+        bilateral_text->assign(manager->_bilateral_filter ? "Bilateral filter on" : "Bilateral filter off"); }));
+  gui->buttons.push_back(new Button(
+      735, 25, 25, 25, "3", [manager]()
+      { manager->set_bilateral_sigma(3.0); }));
+  gui->buttons.push_back(new Button(
+      760, 25, 25, 25, "10", [manager]()
+      { manager->set_bilateral_sigma(10.0); }));
+  gui->buttons.push_back(new Button(
+      785, 25, 25, 25, "30", [manager]()
+      { manager->set_bilateral_sigma(30.0); }));
+  gui->buttons.push_back(new Button(
+      810, 25, 25, 25, "90", [manager]()
+      { manager->set_bilateral_sigma(90.0); }));
 
   gui->buttons.push_back(
-      new Button(735, 0, 100, 50, "Reset", [manager, monochrome_text]() {
+      new Button(840, 0, 100, 50, "Reset", [manager, monochrome_text]()
+                 {
         manager->reset();
-        monochrome_text->assign("Monochrome off");
-      }));
+        monochrome_text->assign("Monochrome off"); }));
 }
 
-int main() {
+int main()
+{
   al_init();
 
   ALLEGRO_EVENT_QUEUE *queue = al_create_event_queue();
@@ -116,30 +149,33 @@ int main() {
   ALLEGRO_TIMER *timer = al_create_timer(1.0 / 30.0);
   al_register_event_source(queue, al_get_timer_event_source(timer));
 
-  if (!al_install_mouse()) {
+  if (!al_install_mouse())
+  {
     cout << "Couldn't initialize mouse controller!" << endl;
     return 1;
   }
   al_register_event_source(queue, al_get_mouse_event_source());
 
-  if (!al_install_keyboard()) {
+  if (!al_install_keyboard())
+  {
     cout << "Couldn't initialize keyboard controller!" << endl;
     return 1;
   }
   al_register_event_source(queue, al_get_keyboard_event_source());
 
-  int display_w = 1000, display_h = 800;
   al_set_new_display_flags(ALLEGRO_RESIZABLE);
   ALLEGRO_DISPLAY *display = al_create_display(display_w, display_h);
   al_set_window_title(display, "Image Editor");
   al_register_event_source(queue, al_get_display_event_source(display));
 
-  if (!al_init_image_addon()) {
+  if (!al_init_image_addon())
+  {
     cout << "Couldn't initialize image addon!" << endl;
     return 1;
   }
 
-  if (!al_init_primitives_addon()) {
+  if (!al_init_primitives_addon())
+  {
     cout << "Couldn't initialize primitives addon!" << endl;
     return 1;
   }
@@ -153,9 +189,12 @@ int main() {
   create_buttons(gui_manager, image_manager, app_state);
 
   app_state->image_source = al_load_bitmap("./images/lena_color.png");
-  if (!app_state->image_source) {
+  if (!app_state->image_source)
+  {
     app_state->image_source = nullptr;
-  } else {
+  }
+  else
+  {
     app_state->image_clone = al_clone_bitmap(app_state->image_source);
   }
 
@@ -163,16 +202,19 @@ int main() {
   ALLEGRO_EVENT event;
 
   al_start_timer(timer);
-  while (!done) {
+  while (!done)
+  {
     al_wait_for_event(queue, &event);
 
-    switch (event.type) {
+    switch (event.type)
+    {
 
     case ALLEGRO_EVENT_TIMER:
       break;
 
     case ALLEGRO_EVENT_MOUSE_BUTTON_DOWN:
-      if (event.mouse.button & 1) {
+      if (event.mouse.button & 1)
+      {
         redraw = gui_manager->on_click(*(ALLEGRO_MOUSE_EVENT *)&event);
       }
       break;
@@ -188,7 +230,8 @@ int main() {
       break;
 
     case ALLEGRO_EVENT_KEY_DOWN:
-      switch (event.keyboard.keycode) {
+      switch (event.keyboard.keycode)
+      {
       case ALLEGRO_KEY_PAD_PLUS:
         app_state->image_scale = min(5.0, app_state->image_scale + 0.1);
         redraw = true;
@@ -242,7 +285,8 @@ int main() {
     }
 
     if (redraw && al_is_event_queue_empty(queue) &&
-        app_state->image_source != nullptr) {
+        app_state->image_source != nullptr)
+    {
 
       image_manager->update_image(app_state->image_source,
                                   app_state->image_clone);
@@ -252,7 +296,8 @@ int main() {
 
       gui_manager->render();
 
-      if (app_state->image_clone != nullptr) {
+      if (app_state->image_clone != nullptr)
+      {
         al_set_clipping_rectangle(0, gui_manager->height + 10, display_w,
                                   display_h);
         int w = al_get_bitmap_width(app_state->image_clone),
@@ -271,10 +316,12 @@ int main() {
     }
   }
 
-  if (app_state->image_source) {
+  if (app_state->image_source)
+  {
     al_destroy_bitmap(app_state->image_source);
   }
-  if (app_state->image_clone) {
+  if (app_state->image_clone)
+  {
     al_destroy_bitmap(app_state->image_clone);
   }
 

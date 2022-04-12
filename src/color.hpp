@@ -2,6 +2,7 @@
 #define __COLOR_HPP__
 
 #include <cassert>
+#include <iostream>
 
 #include <allegro5/allegro5.h>
 #include <allegro5/color.h>
@@ -11,6 +12,12 @@ public:
   Color() {
     r = g = b = 0;
     a = 1;
+  }
+  Color(ALLEGRO_COLOR color) {
+    r = color.r;
+    g = color.g;
+    b = color.b;
+    a = color.a;
   }
   Color(float grey) {
     r = g = b = grey;
@@ -38,6 +45,7 @@ public:
   friend inline Color operator-(const Color &A, const Color &B);
   friend inline Color operator*(const Color &A, const float &x);
   friend inline Color operator*(const float &x, const Color &A);
+  friend std::ostream &operator<<(std::ostream& os, const Color& c);
 };
 
 inline Color Color::operator+() const { return *this; }
@@ -66,7 +74,6 @@ inline Color &Color::operator*=(float x) {
 }
 
 inline Color &Color::operator/=(float x) {
-  assert(x != 0);
   *this *= 1 / x;
   return *this;
 }
@@ -93,6 +100,11 @@ inline Color operator*(ALLEGRO_COLOR A, float x) {
 
 inline Color operator*(float x, ALLEGRO_COLOR A) {
   return A * x;
+}
+
+inline std::ostream &operator<<(std::ostream& os, const Color& c) {
+  os << "(" << c.r << ", " << c.g << ", " << c.b << ")";
+  return os;
 }
 
 #endif // __COLOR_HPP__
