@@ -142,9 +142,26 @@ void Image_manager::update_image(ALLEGRO_BITMAP *source,
   {
     Timer t;
     t.start();
-    gaussian_bilateral_filter(target);
+    bilateral_filter_naive(target);
     t.stop();
-    cout << "Bilateral filter finished after: " << t.get_mili() << endl;
+    /* double gauss_sigmas[4] = {1, 2, 5, 10};
+    double bilateral_sigmas[5] = {0.2, 0.5, 1, 5, 25};
+    for (int i = 0; i < 4; i++)
+    {
+      set_gauss_sigma(gauss_sigmas[i]);
+      for (int j = 0; j < 5; j++)
+      {
+        set_bilateral_sigma(bilateral_sigmas[j]);
+        target = al_clone_bitmap(source);
+        Timer t;
+        t.start();
+        bilateral_filter_naive(target);
+        t.stop();
+        cout << "Finished after: " << t.get_mili() << endl;
+        string path = "./hw4/lena_naive_g" + to_string((int)gauss_sigmas[i]) + "b" + to_string(bilateral_sigmas[j]).substr(0, 3) + ".png";
+        al_save_bitmap(path.c_str(), target);
+      }
+    } */
   }
 
   if (_blur)
@@ -195,7 +212,7 @@ double *image_2_array(ALLEGRO_BITMAP *image)
   {
     for (int j = 0; j < w; j++)
     {
-      arr[w * i + j] = color_2_brightness(al_get_pixel(image, j, i));
+      arr[w * i + j] = Color(al_get_pixel(image, j, i)).getBrightness();
     }
   }
   al_unlock_bitmap(image);
@@ -351,7 +368,52 @@ void Image_manager::set_bilateral_sigma(double sigma)
   _bilat_sigma = sigma;
 }
 
-void Image_manager::gaussian_bilateral_filter(ALLEGRO_BITMAP *image)
+void Image_manager::bilateral_filter_naive(ALLEGRO_BITMAP *image)
+{
+  if (!image)
+    return;
+
+  ALLEGRO_BITMAP *image_copy = al_clone_bitmap(image);
+  int w = al_get_bitmap_width(image), h = al_get_bitmap_height(image);
+  int center = _gk_size / 2;
+
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  al_set_target_bitmap(image);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
+  al_lock_bitmap(image_copy, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+
+  for (int i = 0; i < h; i++)
+  {
+    for (int j = 0; j < w; j++)
+    {
+      Color blured;
+      double currentSize = Color(al_get_pixel(image_copy, j, i)).getSize();
+      float norm = 0;
+      for (int u = -center; u <= center; u++)
+      {
+        for (int v = -center; v <= center; v++)
+        {
+          Color pix = al_get_pixel(image_copy, max(0, min(w - 1, j + u)),
+                                   max(0, min(h - 1, i + v)));
+          float koef = _gauss_kernel2d[(center + v) * _gk_size + (center + u)] * gauss_1d(_bilat_sigma, log(pix.getSize() / currentSize));
+          blured += koef * pix;
+          norm += koef;
+        }
+      }
+      blured /= norm;
+      al_put_pixel(j, i, blured);
+    }
+  }
+
+  al_unlock_bitmap(image);
+  al_unlock_bitmap(image_copy);
+
+  al_destroy_bitmap(image_copy);
+
+  al_set_target_bitmap(old_target);
+}
+
+void Image_manager::bilateral_filter_piecewise(ALLEGRO_BITMAP *image)
 {
   if (!image)
     return;
@@ -374,10 +436,10 @@ void Image_manager::gaussian_bilateral_filter(ALLEGRO_BITMAP *image)
     for (int j = 0; j < w; j++)
     {
       Color pix = al_get_pixel(image, j, i);
-      double bright = color_2_brightness(pix);
+      double size = pix.getSize();
       for (int k = 0; k < 16; k++)
       {
-        float sym = gauss_1d(_bilat_sigma, log(bright / bilat_bright_diff[k]));
+        float sym = gauss_1d(_bilat_sigma, log(size / bilat_bright_diff[k]));
         simimilarity_image[k][i * w + j] = sym;
       }
     }
@@ -413,7 +475,7 @@ void Image_manager::gaussian_bilateral_filter(ALLEGRO_BITMAP *image)
     for (int i = 0; i < h; i++)
     {
       Color pix = al_get_pixel(image, j, i);
-      double bright = color_2_brightness(pix) / 0.06666666;
+      double bright = pix.getSize() / 0.06666666;
       int l = bright;
       int m = l + 1;
       Color finals[2];
