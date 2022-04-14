@@ -6,11 +6,6 @@
 
 double const SQRT_2PI = std::sqrt(2 * M_PI);
 
-inline double color_2_brightness(Color c)
-{
-  return c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
-}
-
 inline float gauss_1d(double sigma, double x)
 {
   return std::exp(-((x * x) / (2 * sigma * sigma)));
