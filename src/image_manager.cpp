@@ -10,7 +10,6 @@ ALLEGRO_BITMAP *Image_manager::open_image_file(const char *init_path)
   ALLEGRO_FILECHOOSER *image_browser = al_create_native_file_dialog(
       init_path, "Choose an image", "*.jpg;*.png;*.hdr;",
       ALLEGRO_FILECHOOSER_PICTURES);
-  ;
 
   if (!al_show_native_file_dialog(_parent_display, image_browser) ||
       al_get_native_file_dialog_count(image_browser) < 1)
@@ -118,6 +117,18 @@ void Image_manager::update_image(ALLEGRO_BITMAP *source,
                                  ALLEGRO_BITMAP *target)
 {
   ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+
+  if(_combineImage){
+    _combineImage = false;
+    if(_last_path.size()){
+      if(_last_path.find("over") != string::npos){
+        combine_images(source, _last_path.c_str(), regex_replace(_last_path, regex("over"), "under").c_str());
+      } else if(_last_path.find("under") != string::npos) {
+        combine_images(source, _last_path.c_str(), regex_replace(_last_path, regex("under"), "over").c_str());
+      }
+    }
+  }
+
   al_set_target_bitmap(target);
   al_lock_bitmap(target, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
   al_lock_bitmap(source, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
@@ -144,24 +155,6 @@ void Image_manager::update_image(ALLEGRO_BITMAP *source,
     t.start();
     bilateral_filter_naive(target);
     t.stop();
-    /* double gauss_sigmas[4] = {1, 2, 5, 10};
-    double bilateral_sigmas[5] = {0.2, 0.5, 1, 5, 25};
-    for (int i = 0; i < 4; i++)
-    {
-      set_gauss_sigma(gauss_sigmas[i]);
-      for (int j = 0; j < 5; j++)
-      {
-        set_bilateral_sigma(bilateral_sigmas[j]);
-        target = al_clone_bitmap(source);
-        Timer t;
-        t.start();
-        bilateral_filter_naive(target);
-        t.stop();
-        cout << "Finished after: " << t.get_mili() << endl;
-        string path = "./hw4/lena_naive_g" + to_string((int)gauss_sigmas[i]) + "b" + to_string(bilateral_sigmas[j]).substr(0, 3) + ".png";
-        al_save_bitmap(path.c_str(), target);
-      }
-    } */
   }
 
   if (_blur)
@@ -244,9 +237,9 @@ void Image_manager::amplitude(ALLEGRO_BITMAP *image)
       ampl = max(0.0, min(1.0, ampl));
       ampl_col = Color(ampl, ampl, ampl);
       al_put_pixel(half_w - 1 - j, half_h - i + (i / (half_h + 1)) * h,
-                   ampl_col);
+                   ampl_col.toAllegro());
       al_put_pixel(half_w - 1 + j, half_h + i - (i / (h - half_h)) * h,
-                   ampl_col);
+                   ampl_col.toAllegro());
     }
   }
   al_unlock_bitmap(image);
@@ -292,7 +285,7 @@ void Image_manager::gaussian_blur_naive(ALLEGRO_BITMAP *image)
                                  max(0, min(h - 1, i + v)));
         }
       }
-      al_put_pixel(j, i, blured);
+      al_put_pixel(j, i, blured.toAllegro());
     }
   }
 
@@ -329,7 +322,7 @@ void Image_manager::gaussian_blur_separable(ALLEGRO_BITMAP *image)
         x = x < 0 || x >= w ? j - u : x;
         blured += _gauss_kernel1d[center + u] * al_get_pixel(image, x, i);
       }
-      al_put_pixel(j, i, blured);
+      al_put_pixel(j, i, blured.toAllegro());
     }
   }
 
@@ -351,7 +344,7 @@ void Image_manager::gaussian_blur_separable(ALLEGRO_BITMAP *image)
         y = y < 0 || y >= h ? i - v : y;
         blured += _gauss_kernel1d[center + v] * al_get_pixel(temp_image, j, y);
       }
-      al_put_pixel(j, i, blured);
+      al_put_pixel(j, i, blured.toAllegro());
     }
   }
 
@@ -401,7 +394,7 @@ void Image_manager::bilateral_filter_naive(ALLEGRO_BITMAP *image)
         }
       }
       blured /= norm;
-      al_put_pixel(j, i, blured);
+      al_put_pixel(j, i, blured.toAllegro());
     }
   }
 
@@ -465,7 +458,7 @@ void Image_manager::bilateral_filter_piecewise(ALLEGRO_BITMAP *image)
           blured += similarity * al_get_pixel(image, x, i);
         }
         blured /= sim_sum;
-        al_put_pixel(j + w * (k % 4), i + h * (k / 4), blured);
+        al_put_pixel(j + w * (k % 4), i + h * (k / 4), blured.toAllegro());
       }
     }
   }
@@ -494,7 +487,7 @@ void Image_manager::bilateral_filter_piecewise(ALLEGRO_BITMAP *image)
         blured /= sim_sum;
         finals[k - l] = blured;
       }
-      al_put_pixel(j, i, (m - bright) * finals[0] + (bright - l) * finals[1]);
+      al_put_pixel(j, i, Color((m - bright) * finals[0] + (bright - l) * finals[1]).toAllegro());
     }
   }
 
@@ -507,5 +500,107 @@ void Image_manager::bilateral_filter_piecewise(ALLEGRO_BITMAP *image)
     delete simimilarity_image[k];
   }
 
+  al_set_target_bitmap(old_target);
+}
+
+void Image_manager::combine_images(ALLEGRO_BITMAP *image, const char *filenameA, const char *filenameB)
+{
+  if (!image)
+    return;
+
+  cout << "Combining images: " << filenameA << " and " << filenameB << endl;
+
+  ALLEGRO_BITMAP* over = al_load_bitmap(filenameA);
+  ALLEGRO_BITMAP* under = al_load_bitmap(filenameB);
+  int w = al_get_bitmap_width(over), h = al_get_bitmap_height(over);
+  Color *derX = new Color[w * h];
+  Color *derY = new Color[w * h];
+  Color *divergence = new Color[w * h];
+  Color *combine = new Color[w * h];
+  al_lock_bitmap(over, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+  al_lock_bitmap(under, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+  Color pix_over, prevX_over, prevY_over, derX_over, derY_over;
+  Color pix_under, prevX_under, prevY_under, derX_under, derY_under;
+  for (int j = 0; j < h; j++)
+  {
+    for (int i = 0; i < w; i++)
+    {
+      pix_over = al_get_pixel(over, i, j);
+      pix_under = al_get_pixel(under, i, j);
+      prevX_over = i != 0 ? al_get_pixel(over, i - 1, j) : Color(0.5);
+      prevX_under = i != 0 ? al_get_pixel(under, i - 1, j) : Color(0.5);
+      prevY_over = j != 0 ? al_get_pixel(over, i, j - 1) : Color(0.5);
+      prevY_under = j != 0 ? al_get_pixel(under, i, j - 1) : Color(0.5);
+      derX_over = prevX_over - pix_over;
+      derX_under = prevX_under - pix_under;
+      derY_over = prevY_over - pix_over;
+      derY_under = prevY_under - pix_under;
+      derX[j * w + i] = derX_over.getLength() > derX_under.getLength() ? derX_over : derX_under;
+      derY[j * w + i] = derY_over.getLength() > derY_under.getLength() ? derY_over : derY_under;
+      combine[j * w + i] = 0.5;
+    }
+  }
+  al_unlock_bitmap(over);
+  al_unlock_bitmap(under);
+  for (int j = 0; j < h; j++)
+  {
+    int y = j + 1 < h ? j + 1 : j;
+    for (int i = 0; i < w; i++)
+    {
+      int x = i + 1 < w ? i + 1 : i;
+      divergence[j * w + i] = derX[j * w + i] - derX[j * w + x] + derY[j * w + i] - derY[y * w + i];
+    }
+  }
+
+  Timer t;
+  t.start();
+  cout << "Start Gauss-Seidel" << endl;
+  int counter = 0;
+  Color xplus, xminus, yplus, yminus;
+  while (true)
+  {
+    double update = 0;
+    for (int j = 0; j < h; j++)
+    {
+      for (int i = 0; i < w; i++)
+      {
+        xplus = i + 1 < w ? combine[j * w + i + 1] : Color(0.5);
+        xminus = i != 0 ? combine[j * w + i - 1] : Color(0.5);
+        yplus = j + 1 < h ? combine[(j + 1) * w + i] : Color(0.5);
+        yminus = j != 0 ? combine[(j - 1) * w + i] : Color(0.5);
+        Color pix = ((xplus + xminus + yplus + yminus - divergence[j * w + i]) * 0.25).abs().clamp();
+        update = max(update, (combine[j * w + i] - pix).getLength());
+        combine[j * w + i] = pix;
+      }
+    }
+    if(counter % 10 == 0){
+      cout << update << endl;
+    }
+    if(update < 0.0005){
+      break;
+    }
+    counter++;
+  }
+
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  al_set_target_bitmap(image);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
+  
+  for (int j = 0; j < h; j++)
+  {
+    for (int i = 0; i < w; i++)
+    {
+      al_put_pixel(i, j, combine[j * w + i].toAllegro());
+    }
+  }
+  t.stop();
+  cout << "End Gauss-Seidel" << " Time: "<< t.get_secs() << "Iterations: " << counter << endl;
+  al_unlock_bitmap(image);
+  delete[] derX;
+  delete[] derY;
+  delete[] divergence;
+  delete[] combine;
+  al_destroy_bitmap(over);
+  al_destroy_bitmap(under);
   al_set_target_bitmap(old_target);
 }

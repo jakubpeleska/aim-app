@@ -20,7 +20,7 @@
 
 using namespace std;
 
-int display_w = 1000, display_h = 1000;
+int display_w = 1200, display_h = 1000;
 
 struct App_state
 {
@@ -134,7 +134,11 @@ void create_buttons(GUI *gui, Image_manager *manager, App_state *state)
       { manager->set_bilateral_sigma(1); }));
 
   gui->buttons.push_back(
-      new Button(840, 0, 100, 50, "Reset", [manager, monochrome_text]()
+      new Button(840, 0, 100, 50, "Combine Image", [manager, monochrome_text]()
+                 { manager->_combineImage = true; }));
+
+  gui->buttons.push_back(
+      new Button(945, 0, 100, 50, "Reset", [manager, monochrome_text]()
                  {
         manager->reset();
         monochrome_text->assign("Monochrome off"); }));

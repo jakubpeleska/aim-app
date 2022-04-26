@@ -6,6 +6,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <regex>
 
 #include <allegro5/allegro5.h>
 #include <allegro5/allegro_image.h>
@@ -54,7 +55,9 @@ public:
   void bilateral_filter_naive(ALLEGRO_BITMAP *image);
   void bilateral_filter_piecewise(ALLEGRO_BITMAP *image);
 
-  bool _monochrome = false, _amplitude = false, _blur = false, _bilateral_filter = false;
+  void combine_images(ALLEGRO_BITMAP *image, const char *filenameA, const char *filenameB);
+
+  bool _monochrome = false, _amplitude = false, _blur = false, _bilateral_filter = false, _combineImage = false;
   float _brightness = 0, _contrast = 1, _monochrome_threshold = 0.5;
 
 private:

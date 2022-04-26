@@ -8,9 +8,10 @@
 #include <allegro5/allegro5.h>
 #include <allegro5/color.h>
 
-class Color : public ALLEGRO_COLOR
+class Color
 {
 public:
+  float r, g, b, a;
   Color()
   {
     r = g = b = 0;
@@ -50,10 +51,12 @@ public:
   Color &operator/=(float x);
   double getBrightness();
   double getSize();
-  friend inline Color operator+(const Color &A, const Color &B);
-  friend inline Color operator-(const Color &A, const Color &B);
-  friend inline Color operator*(const Color &A, const float &x);
-  friend inline Color operator*(const float &x, const Color &A);
+  double getLength();
+  double getMaxLength();
+  Color abs();
+  Color clamp();
+  ALLEGRO_COLOR toAllegro();
+
   friend std::ostream &operator<<(std::ostream &os, const Color &c);
 };
 
@@ -101,6 +104,31 @@ inline double Color::getSize()
   return std::sqrt(this->r * this->r + this->g * this->g + this->b * this->b) / std::sqrt(3);
 }
 
+inline double Color::getLength()
+{
+  return std::sqrt(this->r * this->r + this->g * this->g + this->b * this->b);
+}
+
+inline double Color::getMaxLength()
+{
+  return std::max(std::max(std::abs(this->r),std::abs(this->g)),std::abs(this->b));
+}
+
+inline ALLEGRO_COLOR Color::toAllegro()
+{
+  return al_map_rgb_f(r, g, b);
+}
+
+inline Color Color::abs()
+{
+  return Color(std::abs(this->r),std::abs(this->g),std::abs(this->b));
+}
+
+inline Color Color::clamp()
+{
+  return Color(std::min(this->r,1.0f),std::min(this->g,1.0f),std::min(this->b,1.0f));
+}
+
 inline Color operator+(const Color &A, const Color &B)
 {
   return Color(A.r + B.r, A.g + B.g, A.b + B.b);
@@ -111,12 +139,12 @@ inline Color operator-(const Color &A, const Color &B)
   return Color(A.r - B.r, A.g - B.g, A.b - B.b);
 }
 
-inline Color operator*(Color &A, float x)
+inline Color operator*(Color A, float x)
 {
   return Color(A.r * x, A.g * x, A.b * x);
 }
 
-inline Color operator*(float x, Color &A)
+inline Color operator*(float x, Color A)
 {
   return A * x;
 }
