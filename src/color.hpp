@@ -54,7 +54,9 @@ public:
   double getLength();
   double getMaxLength();
   Color abs();
-  Color clamp();
+  Color clamp01();
+  Color max(Color &c);
+  Color min(Color &c);
   ALLEGRO_COLOR toAllegro();
 
   friend std::ostream &operator<<(std::ostream &os, const Color &c);
@@ -111,7 +113,7 @@ inline double Color::getLength()
 
 inline double Color::getMaxLength()
 {
-  return std::max(std::max(std::abs(this->r),std::abs(this->g)),std::abs(this->b));
+  return std::max(std::max(std::abs(this->r), std::abs(this->g)), std::abs(this->b));
 }
 
 inline ALLEGRO_COLOR Color::toAllegro()
@@ -121,12 +123,22 @@ inline ALLEGRO_COLOR Color::toAllegro()
 
 inline Color Color::abs()
 {
-  return Color(std::abs(this->r),std::abs(this->g),std::abs(this->b));
+  return Color(std::abs(this->r), std::abs(this->g), std::abs(this->b));
 }
 
-inline Color Color::clamp()
+inline Color Color::clamp01()
 {
-  return Color(std::min(this->r,1.0f),std::min(this->g,1.0f),std::min(this->b,1.0f));
+  return Color(std::max(std::min(this->r, 1.0f), 0.0f), std::max(std::min(this->g, 1.0f), 0.0f), std::max(std::min(this->b, 1.0f), 0.0f));
+}
+
+inline Color Color::max(Color &c)
+{
+  return Color(std::max(this->r, c.r), std::max(this->g, c.g), std::max(this->b, c.b));
+}
+
+inline Color Color::min(Color &c)
+{
+  return Color(std::min(this->r, c.r), std::min(this->g, c.g), std::min(this->b, c.b));
 }
 
 inline Color operator+(const Color &A, const Color &B)

@@ -516,6 +516,7 @@ void Image_manager::combine_images(ALLEGRO_BITMAP *image, const char *filenameA,
   Color *derX = new Color[w * h];
   Color *derY = new Color[w * h];
   Color *divergence = new Color[w * h];
+  Color *blend = new Color[w * h];
   Color *combine = new Color[w * h];
   al_lock_bitmap(over, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
   al_lock_bitmap(under, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
@@ -527,17 +528,17 @@ void Image_manager::combine_images(ALLEGRO_BITMAP *image, const char *filenameA,
     {
       pix_over = al_get_pixel(over, i, j);
       pix_under = al_get_pixel(under, i, j);
-      prevX_over = i != 0 ? al_get_pixel(over, i - 1, j) : pix_over;
-      prevX_under = i != 0 ? al_get_pixel(under, i - 1, j) : pix_under;
-      prevY_over = j != 0 ? al_get_pixel(over, i, j - 1) : pix_over;
-      prevY_under = j != 0 ? al_get_pixel(under, i, j - 1) : pix_under;
+      blend[j * w + i] = combine[j * w + i] = 0.5*pix_over + 0.5*pix_under;
+      prevX_over = i != 0 ? al_get_pixel(over, i - 1, j) : blend[j * w + i];
+      prevX_under = i != 0 ? al_get_pixel(under, i - 1, j) : blend[j * w + i];
+      prevY_over = j != 0 ? al_get_pixel(over, i, j - 1) : blend[j * w + i];
+      prevY_under = j != 0 ? al_get_pixel(under, i, j - 1) : blend[j * w + i];
       derX_over = prevX_over - pix_over;
       derX_under = prevX_under - pix_under;
       derY_over = prevY_over - pix_over;
       derY_under = prevY_under - pix_under;
       derX[j * w + i] = derX_over.getLength() > derX_under.getLength() ? derX_over : derX_under;
       derY[j * w + i] = derY_over.getLength() > derY_under.getLength() ? derY_over : derY_under;
-      combine[j * w + i] = 0.5;
     }
   }
   al_unlock_bitmap(over);
@@ -564,11 +565,11 @@ void Image_manager::combine_images(ALLEGRO_BITMAP *image, const char *filenameA,
     {
       for (int i = 0; i < w; i++)
       {
-        xplus = i + 1 < w ? combine[j * w + i + 1] : Color(0.5);
-        xminus = i != 0 ? combine[j * w + i - 1] : Color(0.5);
-        yplus = j + 1 < h ? combine[(j + 1) * w + i] : Color(0.5);
-        yminus = j != 0 ? combine[(j - 1) * w + i] : Color(0.5);
-        Color pix = ((xplus + xminus + yplus + yminus - divergence[j * w + i]) * 0.25).abs().clamp();
+        xplus = i + 1 < w ? combine[j * w + i + 1] : blend[j * w + i];
+        xminus = i != 0 ? combine[j * w + i - 1] : blend[j * w + i];
+        yplus = j + 1 < h ? combine[(j + 1) * w + i] : blend[j * w + i];
+        yminus = j != 0 ? combine[(j - 1) * w + i] : blend[j * w + i];
+        Color pix = (xplus + xminus + yplus + yminus - divergence[j * w + i]) * 0.25;
         update = max(update, (combine[j * w + i] - pix).getLength());
         combine[j * w + i] = pix;
       }
@@ -585,12 +586,25 @@ void Image_manager::combine_images(ALLEGRO_BITMAP *image, const char *filenameA,
   ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
   al_set_target_bitmap(image);
   al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
+
+  Color minC = Color(1000), maxC = Color(-1000);
+  for (int j = 0; j < h; j++)
+  {
+    for (int i = 0; i < w; i++)
+    {
+      minC = minC.min(combine[j * w + i]);
+      maxC = maxC.max(combine[j * w + i]);
+    }
+  }
+  
+  double minI = min(min(minC.r, minC.g), minC.b);
+  double maxI = min(min(maxC.r, maxC.g), maxC.b);
   
   for (int j = 0; j < h; j++)
   {
     for (int i = 0; i < w; i++)
     {
-      al_put_pixel(i, j, combine[j * w + i].toAllegro());
+      al_put_pixel(i, j, ((combine[j * w + i] - Color(minI)) * (1 /(maxI - minI))).toAllegro());
     }
   }
   t.stop();
@@ -600,6 +614,7 @@ void Image_manager::combine_images(ALLEGRO_BITMAP *image, const char *filenameA,
   delete[] derY;
   delete[] divergence;
   delete[] combine;
+  delete[] blend;
   al_destroy_bitmap(over);
   al_destroy_bitmap(under);
   al_set_target_bitmap(old_target);
