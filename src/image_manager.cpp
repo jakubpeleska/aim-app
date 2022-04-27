@@ -522,21 +522,17 @@ void Image_manager::combine_images(ALLEGRO_BITMAP *image, const char *filenameA,
   al_lock_bitmap(under, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
   Color pix_over, prevX_over, prevY_over, derX_over, derY_over;
   Color pix_under, prevX_under, prevY_under, derX_under, derY_under;
-  for (int j = 0; j < h; j++)
+  for (int j = h - 1; j >= 0; j--)
   {
-    for (int i = 0; i < w; i++)
+    for (int i = w - 1; i >= 0; i--)
     {
       pix_over = al_get_pixel(over, i, j);
       pix_under = al_get_pixel(under, i, j);
-      blend[j * w + i] = combine[j * w + i] = 0.5*pix_over + 0.5*pix_under;
-      prevX_over = i != 0 ? al_get_pixel(over, i - 1, j) : blend[j * w + i];
-      prevX_under = i != 0 ? al_get_pixel(under, i - 1, j) : blend[j * w + i];
-      prevY_over = j != 0 ? al_get_pixel(over, i, j - 1) : blend[j * w + i];
-      prevY_under = j != 0 ? al_get_pixel(under, i, j - 1) : blend[j * w + i];
-      derX_over = prevX_over - pix_over;
-      derX_under = prevX_under - pix_under;
-      derY_over = prevY_over - pix_over;
-      derY_under = prevY_under - pix_under;
+      blend[j * w + i] = combine[j * w + i] = 0.5 * pix_over + 0.5 * pix_under;
+      derX_over = i != 0 ? al_get_pixel(over, i - 1, j) - pix_over : derX[j * w + i + 1];
+      derX_under = i != 0 ? al_get_pixel(under, i - 1, j) - pix_under : derX[j * w + i + 1];
+      derY_over = j != 0 ? al_get_pixel(over, i, j - 1) - pix_over : derY[(j + 1) * w + i];
+      derY_under = j != 0 ? al_get_pixel(under, i, j - 1) - pix_under : derY[(j + 1) * w + i];
       derX[j * w + i] = derX_over.getLength() > derX_under.getLength() ? derX_over : derX_under;
       derY[j * w + i] = derY_over.getLength() > derY_under.getLength() ? derY_over : derY_under;
     }
