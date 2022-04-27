@@ -579,10 +579,6 @@ void Image_manager::combine_images(ALLEGRO_BITMAP *image, const char *filenameA,
     counter++;
   }
 
-  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
-  al_set_target_bitmap(image);
-  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
-
   Color minC = Color(1000), maxC = Color(-1000);
   for (int j = 0; j < h; j++)
   {
@@ -595,6 +591,10 @@ void Image_manager::combine_images(ALLEGRO_BITMAP *image, const char *filenameA,
   
   double minI = min(min(minC.r, minC.g), minC.b);
   double maxI = min(min(maxC.r, maxC.g), maxC.b);
+
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  al_set_target_bitmap(image);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
   
   for (int j = 0; j < h; j++)
   {
@@ -614,4 +614,109 @@ void Image_manager::combine_images(ALLEGRO_BITMAP *image, const char *filenameA,
   al_destroy_bitmap(over);
   al_destroy_bitmap(under);
   al_set_target_bitmap(old_target);
+}
+
+void Image_manager::insert_sample(ALLEGRO_BITMAP *image, int posX, int posY)
+{
+  if (!image)
+    return;
+  
+  ALLEGRO_BITMAP* sample = al_load_bitmap("./images/eye.png");
+  int w = al_get_bitmap_width(sample), h = al_get_bitmap_height(sample);
+
+  int offsetX = min(al_get_bitmap_width(image) - w, max(0, posX - w/2));
+  int offsetY = min(al_get_bitmap_height(image) - h, max(0, posY - h/2));
+
+  cout << "Insering sample at: (" << posX << ", "<< posY << ")" << endl;
+  Color *derX = new Color[w * h];
+  Color *derY = new Color[w * h];
+  Color *divergence = new Color[w * h];
+  Color *combine = new Color[w * h];
+  al_lock_bitmap(sample, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READONLY);
+  Color pix, prevX, prevY;
+  for (int j = 0; j < h; j++)
+  {
+    for (int i = 0; i < w; i++)
+    {
+      pix = al_get_pixel(sample, i, j);
+      derX[j * w + i] = i != 0 ? al_get_pixel(sample, i - 1, j) - pix : 0;
+      derY[j * w + i] = j != 0 ? al_get_pixel(sample, i, j - 1) - pix : 0;
+      combine[j * w + i] = 0;
+    }
+  }
+  
+  for (int j = 0; j < h; j++)
+  {
+    int y = j + 1 < h ? j + 1 : j;
+    for (int i = 0; i < w; i++)
+    {
+      int x = i + 1 < w ? i + 1 : i;
+      divergence[j * w + i] = derX[j * w + i] - derX[j * w + x] + derY[j * w + i] - derY[y * w + i];
+      if(i == 0)
+        divergence[j * w + i] -= al_get_pixel(image, offsetX - 1, j + offsetY);
+      if(i == w - 1)
+        divergence[j * w + i] -= al_get_pixel(image, offsetX + w, j + offsetY);
+      if(j == 0)
+        divergence[j * w + i] -= al_get_pixel(image, offsetX + i, offsetY - 1);
+      if(j == h - 1)
+        divergence[j * w + i] -= al_get_pixel(image, offsetX + i, offsetY + h);
+    }
+  }
+  al_unlock_bitmap(sample);
+  al_unlock_bitmap(image);
+
+  Timer t;
+  t.start();
+  cout << "Start Gauss-Seidel" << endl;
+  int counter = 0;
+  Color adjust;
+  while (true)
+  {
+    double update = 0;
+    for (int j = 0; j < h; j++)
+    {
+      for (int i = 0; i < w; i++)
+      {
+        adjust = 0;
+        adjust += i + 1 < w ? combine[j * w + i + 1] : 0;
+        adjust += i != 0 ? combine[j * w + i - 1] : 0;
+        adjust += j + 1 < h ? combine[(j + 1) * w + i] : 0;
+        adjust += j != 0 ? combine[(j - 1) * w + i] : 0;
+        Color pix = (adjust - divergence[j * w + i]) * 0.25;
+        update = max(update, (combine[j * w + i] - pix).getLength());
+        combine[j * w + i] = pix;
+      }
+    }
+    if(counter % 100 == 0){
+      cout << update << endl;
+    }
+    if(update < 0.0001){
+      break;
+    }
+    counter++;
+  }
+
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  al_set_target_bitmap(image);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_WRITEONLY);
+  
+  for (int j = 0; j < h; j++)
+  {
+    for (int i = 0; i < w; i++)
+    {
+      al_put_pixel(i+offsetX, j+offsetY, combine[j * w + i].clamp01().toAllegro());
+    }
+  }
+  t.stop();
+  cout << "End Gauss-Seidel" << " Time: "<< t.get_secs() << " Iterations: " << counter << endl;
+  al_unlock_bitmap(image);
+
+  al_set_target_bitmap(old_target);
+
+  delete[] derX;
+  delete[] derY;
+  delete[] divergence;
+  delete[] combine;
+  al_destroy_bitmap(sample);
 }

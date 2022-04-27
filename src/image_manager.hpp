@@ -56,8 +56,9 @@ public:
   void bilateral_filter_piecewise(ALLEGRO_BITMAP *image);
 
   void combine_images(ALLEGRO_BITMAP *image, const char *filenameA, const char *filenameB);
+  void insert_sample(ALLEGRO_BITMAP *image, int posX, int posY);
 
-  bool _monochrome = false, _amplitude = false, _blur = false, _bilateral_filter = false, _combineImage = false;
+  bool _monochrome = false, _amplitude = false, _blur = false, _bilateral_filter = false, _combineImage = false, _insertsample = false;
   float _brightness = 0, _contrast = 1, _monochrome_threshold = 0.5;
 
 private:

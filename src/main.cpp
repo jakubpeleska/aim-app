@@ -134,8 +134,11 @@ void create_buttons(GUI *gui, Image_manager *manager, App_state *state)
       { manager->set_bilateral_sigma(1); }));
 
   gui->buttons.push_back(
-      new Button(840, 0, 100, 50, "Combine Image", [manager, monochrome_text]()
+      new Button(840, 0, 100, 25, "Combine Image", [manager]()
                  { manager->_combineImage = true; }));
+  gui->buttons.push_back(
+      new Button(840, 25, 100, 25, "Insert sample", [manager]()
+                 { manager->_insertsample = true; }));
 
   gui->buttons.push_back(
       new Button(945, 0, 100, 50, "Reset", [manager, monochrome_text]()
@@ -203,6 +206,7 @@ int main()
   }
 
   bool redraw = true, done = false;
+  float imgX, imgY;
   ALLEGRO_EVENT event;
 
   al_start_timer(timer);
@@ -219,7 +223,13 @@ int main()
     case ALLEGRO_EVENT_MOUSE_BUTTON_DOWN:
       if (event.mouse.button & 1)
       {
-        redraw = gui_manager->on_click(*(ALLEGRO_MOUSE_EVENT *)&event);
+        ALLEGRO_MOUSE_EVENT mouse_event = *(ALLEGRO_MOUSE_EVENT *)&event;
+        if(image_manager->_insertsample){
+          image_manager->_insertsample = false;
+          image_manager->insert_sample(app_state->image_source, mouse_event.x - imgX, mouse_event.y - imgY);
+          redraw = true;
+        } else
+          redraw = gui_manager->on_click(mouse_event);
       }
       break;
 
@@ -307,10 +317,11 @@ int main()
         int w = al_get_bitmap_width(app_state->image_clone),
             h = al_get_bitmap_height(app_state->image_clone);
         float scaled_w = w * app_state->image_scale,
-              scaled_h = h * app_state->image_scale;
+          scaled_h = h * app_state->image_scale;
+        imgX = (display_w - scaled_w) / 2.0;
+        imgY = (display_h - scaled_h) / 2.0;
         al_draw_scaled_bitmap(
-            app_state->image_clone, 0, 0, w, h, (display_w - scaled_w) / 2.0,
-            (display_h - scaled_h) / 2.0, scaled_w, scaled_h, 0);
+            app_state->image_clone, 0, 0, w, h, imgX, imgY, scaled_w, scaled_h, 0);
         al_set_clipping_rectangle(0, 0, display_w, display_h);
       }
 
