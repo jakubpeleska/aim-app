@@ -527,10 +527,10 @@ void Image_manager::combine_images(ALLEGRO_BITMAP *image, const char *filenameA,
     {
       pix_over = al_get_pixel(over, i, j);
       pix_under = al_get_pixel(under, i, j);
-      prevX_over = i != 0 ? al_get_pixel(over, i - 1, j) : Color(0.5);
-      prevX_under = i != 0 ? al_get_pixel(under, i - 1, j) : Color(0.5);
-      prevY_over = j != 0 ? al_get_pixel(over, i, j - 1) : Color(0.5);
-      prevY_under = j != 0 ? al_get_pixel(under, i, j - 1) : Color(0.5);
+      prevX_over = i != 0 ? al_get_pixel(over, i - 1, j) : pix_over;
+      prevX_under = i != 0 ? al_get_pixel(under, i - 1, j) : pix_under;
+      prevY_over = j != 0 ? al_get_pixel(over, i, j - 1) : pix_over;
+      prevY_under = j != 0 ? al_get_pixel(under, i, j - 1) : pix_under;
       derX_over = prevX_over - pix_over;
       derX_under = prevX_under - pix_under;
       derY_over = prevY_over - pix_over;
