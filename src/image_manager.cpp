@@ -720,3 +720,221 @@ void Image_manager::insert_sample(ALLEGRO_BITMAP *image, int posX, int posY)
   delete[] combine;
   al_destroy_bitmap(sample);
 }
+
+float sigma_capacity = 64;
+int compute_capacity_image(Color A, Color B) {
+  Color t = ((A - B) * 255);
+  return (1.0 / (1 + (t.r*t.r + t.g*t.g + t.b*t.b) / sigma_capacity)) * 255.0;
+}
+
+bool is_in_circle(double cX, double cY, double pX, double pY, double r) {
+  return pow(cX - pX,2) + pow(cY - pY, 2) <= pow(r, 2);
+}
+
+typedef GridGraph_2D_4C<int, int, int> Graph;
+void Image_manager::segmentation_image(ALLEGRO_BITMAP *image, int sourceX, int sourceY, int targetX, int targetY)
+{
+  int r = _brush_size;
+  float lambda = 2.0 / r;
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  
+  int w = al_get_bitmap_width(image), h = al_get_bitmap_height(image);
+
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READWRITE);
+
+  Graph* graph = new Graph(w, h);
+  if(graph->bad_alloc()){
+    return;
+  }
+
+  float sourceHistogram[16][16][16];
+  float targetHistogram[16][16][16];
+  int counterTerminal = 0, counterSource = 0;
+  for(int j = 0; j < h; j++) {
+    for(int i = 0; i < w; i++) {
+      if(is_in_circle(sourceX, sourceY, i, j, r)) {
+        Color c = al_get_pixel(image, i, j);
+        sourceHistogram[(int)(c.r*15)][(int)(c.g*15)][(int)(c.b*15)]++;
+        counterSource++;
+      } else if (is_in_circle(targetX, targetY, i, j, r)){
+        Color c = al_get_pixel(image, i, j);
+        targetHistogram[(int)(c.r*15)][(int)(c.g*15)][(int)(c.b*15)]++;
+        counterTerminal++;
+      }
+    }
+  }
+
+  for(int a = 0; a < 16; a++) {
+    for(int b = 0; b < 16; b++) {
+      for(int c = 0; c < 16; c++) {
+        sourceHistogram[a][b][c] /= counterSource;
+        targetHistogram[a][b][c] /= counterTerminal;
+      }
+    }
+  }
+
+  int cap, totalCapacity;
+  for(int j = 0; j < h; j++) {
+    for(int i = 0; i < w; i++) {
+      int id = graph->node_id(i,j);
+      Color c = al_get_pixel(image, i, j);
+      totalCapacity = 1;
+      if(j - 1 >= 0) {
+        cap = compute_capacity_image(c, al_get_pixel(image, i, j - 1));
+        totalCapacity += cap;
+        graph->set_neighbor_cap(id, 0, -1, cap);
+      }
+      if(j + 1 < h) {
+        cap = compute_capacity_image(c, al_get_pixel(image, i, j + 1));
+        totalCapacity += cap;
+        graph->set_neighbor_cap(id, 0, 1, cap);
+      }
+      if(i - 1 >= 0) {
+        cap = compute_capacity_image(c, al_get_pixel(image, i - 1, j));
+        totalCapacity += cap;
+        graph->set_neighbor_cap(id, -1, 0, cap);
+      }
+      if(i + 1 < w) {
+        cap = compute_capacity_image(c, al_get_pixel(image, i + 1, j));
+        totalCapacity += cap;
+        graph->set_neighbor_cap(id, 1, 0, cap);
+      }
+      
+      if(is_in_circle(sourceX, sourceY, i, j, r)) {
+        graph->set_terminal_cap(id, totalCapacity*lambda, 0);
+      } else if (is_in_circle(targetX, targetY, i, j, r)){
+        graph->set_terminal_cap(id, 0, totalCapacity*lambda);
+      } else {
+        float scale = totalCapacity*lambda;
+        float probSource = sourceHistogram[(int)(c.r*15)][(int)(c.g*15)][(int)(c.b*15)];
+        float probTarget = targetHistogram[(int)(c.r*15)][(int)(c.g*15)][(int)(c.b*15)];
+        graph->set_terminal_cap(id, scale*probSource, scale*probTarget);
+      }
+    }
+  }
+
+  graph->compute_maxflow();
+
+  al_set_target_bitmap(image);
+  for(int j = 0; j < h; j++) {
+    for(int i = 0; i < w; i++) {
+      int segment = graph->get_segment(graph->node_id(i,j));
+      if(segment){
+        al_put_pixel(i, j, al_map_rgb_f(1,0,0));
+      }
+    }
+  }
+  al_unlock_bitmap(image);
+
+  al_set_target_bitmap(old_target);
+}
+
+int compute_capacity_painting(Color A, Color B) {
+  return 1 + pow(min(A.getBrightness(), B.getBrightness()), 1.8)*255;
+}
+
+struct pixel_info {
+  double grey;
+  int mark = -1;
+  int label = -1;
+};
+void Image_manager::segmentation_painting(ALLEGRO_BITMAP *image, vector<int> points)
+{
+  int r = _brush_size;
+  float lambda = 2.0 / r;
+  ALLEGRO_BITMAP *old_target = al_get_target_bitmap();
+  
+  int w = al_get_bitmap_width(image), h = al_get_bitmap_height(image);
+  al_lock_bitmap(image, ALLEGRO_PIXEL_FORMAT_ANY, ALLEGRO_LOCK_READWRITE);
+
+  pixel_info *data = new pixel_info[w*h];
+  for(int j = 0; j < h; j++) {
+    for(int i = 0; i < w; i++) {
+      data[j*w + i].grey = Color(al_get_pixel(image, i, j)).getBrightness();
+      if(i <= 2 || j <= 2 || i >= w - 3 || j >= h - 3){
+        data[j*w + i].mark = 0;
+      }
+      for(int k = 0; k < (int)points.size()/2; k++){
+        if(is_in_circle(points[k*2], points[k*2 + 1], i, j, r)) {
+          data[j*w + i].mark = k+1;
+        }
+      }
+    }
+  }
+
+  int sourceIndex = 0;
+  while (true) {
+    Graph* graph = new Graph(w, h);
+    if(graph->bad_alloc()){
+      return;
+    }
+    int cap, totalCapacity;
+    for(int j = 0; j < h; j++) {
+      for(int i = 0; i < w; i++) {
+        if(data[j*w + i].label != -1) continue;
+        int id = graph->node_id(i,j);
+        Color c = al_get_pixel(image, i, j);
+        totalCapacity = 1;
+        if(j - 1 >= 0) {
+          cap = compute_capacity_painting(c, al_get_pixel(image, i, j - 1));
+          totalCapacity += cap;
+          graph->set_neighbor_cap(id, 0, -1, cap);
+        }
+        if(j + 1 < h) {
+          cap = compute_capacity_painting(c, al_get_pixel(image, i, j + 1));
+          totalCapacity += cap;
+          graph->set_neighbor_cap(id, 0, 1, cap);
+        }
+        if(i - 1 >= 0) {
+          cap = compute_capacity_painting(c, al_get_pixel(image, i - 1, j));
+          totalCapacity += cap;
+          graph->set_neighbor_cap(id, -1, 0, cap);
+        }
+        if(i + 1 < w) {
+          cap = compute_capacity_painting(c, al_get_pixel(image, i + 1, j));
+          totalCapacity += cap;
+          graph->set_neighbor_cap(id, 1, 0, cap);
+        }
+        
+        if(data[j*w + i].mark == sourceIndex) {
+          graph->set_terminal_cap(id, totalCapacity*lambda, 0);
+        } else if (data[j*w + i].mark != -1 && data[j*w + i].mark != sourceIndex){
+          graph->set_terminal_cap(id, 0, totalCapacity*lambda);
+        } else {
+          graph->set_terminal_cap(id, 0, 0);
+        }
+      }
+    }
+    graph->compute_maxflow();
+
+    bool allLabeled = true;
+    for(int j = 0; j < h; j++) {
+      for(int i = 0; i < w; i++) {
+        if(data[j*w + i].label != -1) continue;
+        int segment = graph->get_segment(graph->node_id(i,j));
+        if(segment == 0){
+          data[j*w + i].label = sourceIndex;
+        } else {
+          allLabeled = false;
+        }
+      }
+    }
+    sourceIndex = (sourceIndex+1)%(points.size()/2 + 1);
+    if(allLabeled) break;
+  }
+
+  al_set_target_bitmap(image);
+  for(int j = 0; j < h; j++) {
+    for(int i = 0; i < w; i++) {
+      int l = data[j*w + i].label;
+      if(!l) continue;
+      Color c = (l+1)%3==0 ? Color(196.0/255, 70.0/255, 45.0/255) : Color(214.0/255, 96.0/255, 210.0/255);
+      c *= data[j*w + i].grey;
+      al_put_pixel(i, j, c.toAllegro());
+    }
+  }
+
+  al_unlock_bitmap(image);
+
+  al_set_target_bitmap(old_target);
+}

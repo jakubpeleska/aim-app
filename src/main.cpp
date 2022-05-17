@@ -141,7 +141,32 @@ void create_buttons(GUI *gui, Image_manager *manager, App_state *state)
                  { manager->_insertsample = true; }));
 
   gui->buttons.push_back(
-      new Button(945, 0, 100, 50, "Reset", [manager, monochrome_text]()
+      new Button(945, 0, 50, 25, "Image seg.", [manager]()
+                 { 
+                   manager->_image_segmentation = true;
+                   manager->_sketch_segmentation = false;
+                 }));
+  gui->buttons.push_back(
+      new Button(995, 0, 50, 25, "Sketch seg.", [manager]()
+                 { 
+                   manager->_image_segmentation = false;
+                   manager->_sketch_segmentation = true;
+                 }));
+  gui->buttons.push_back(new Button(
+      945, 25, 25, 25, "2", [manager]()
+      { manager->_brush_size = 2; }));
+  gui->buttons.push_back(new Button(
+      970, 25, 25, 25, "5", [manager]()
+      { manager->_brush_size = 5; }));
+  gui->buttons.push_back(new Button(
+      995, 25, 25, 25, "10", [manager]()
+      { manager->_brush_size = 10; }));
+  gui->buttons.push_back(new Button(
+      1020, 25, 25, 25, "20", [manager]()
+      { manager->_brush_size = 20; }));
+
+  gui->buttons.push_back(
+      new Button(1050, 0, 100, 50, "Reset", [manager, monochrome_text]()
                  {
         manager->reset();
         monochrome_text->assign("Monochrome off"); }));
@@ -195,7 +220,7 @@ int main()
   GUI *gui_manager = new GUI(display);
   create_buttons(gui_manager, image_manager, app_state);
 
-  app_state->image_source = al_load_bitmap("./images/lena_color.png");
+  app_state->image_source = al_load_bitmap("./images/mysha.png");
   if (!app_state->image_source)
   {
     app_state->image_source = nullptr;
@@ -209,6 +234,8 @@ int main()
   float imgX, imgY;
   ALLEGRO_EVENT event;
 
+  int point1X, point1Y, point2X, point2Y;
+  bool point1Set = false;
   al_start_timer(timer);
   while (!done)
   {
@@ -224,7 +251,28 @@ int main()
       if (event.mouse.button & 1)
       {
         ALLEGRO_MOUSE_EVENT mouse_event = *(ALLEGRO_MOUSE_EVENT *)&event;
-        if(image_manager->_insertsample){
+        if(image_manager->_image_segmentation || image_manager->_sketch_segmentation){
+          if(!point1Set){
+            point1X = mouse_event.x - imgX;
+            point1Y = mouse_event.y - imgY;
+            point1Set = true;
+          } else {
+            point2X = mouse_event.x - imgX;
+            point2Y = mouse_event.y - imgY;
+            if(image_manager->_image_segmentation)
+              image_manager->segmentation_image(app_state->image_source, point1X, point1Y, point2X, point2Y);
+            else {
+              vector<int> points(4);
+              points[0] = point1X;
+              points[1] = point1Y;
+              points[2] = point2X;
+              points[3] = point2Y;
+              image_manager->segmentation_painting(app_state->image_source, points);
+            }
+            image_manager->_image_segmentation = image_manager->_sketch_segmentation = point1Set = false;
+            redraw = true;
+          }
+        } else if(image_manager->_insertsample){
           image_manager->_insertsample = false;
           image_manager->insert_sample(app_state->image_source, mouse_event.x - imgX, mouse_event.y - imgY);
           redraw = true;

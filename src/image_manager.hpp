@@ -21,6 +21,8 @@
 #include "timer.hpp"
 #include "utils.hpp"
 
+#include "./GridCut/GridGraph_2D_4C.h"
+
 using namespace std;
 
 #define REAL 0
@@ -58,7 +60,12 @@ public:
   void combine_images(ALLEGRO_BITMAP *image, const char *filenameA, const char *filenameB);
   void insert_sample(ALLEGRO_BITMAP *image, int posX, int posY);
 
-  bool _monochrome = false, _amplitude = false, _blur = false, _bilateral_filter = false, _combineImage = false, _insertsample = false;
+  void segmentation_image(ALLEGRO_BITMAP *image, int sourceX, int sourceY, int targetX, int targetY);
+  void segmentation_painting(ALLEGRO_BITMAP *image, vector<int> points);
+
+  bool _monochrome = false, _amplitude = false, _blur = false, _bilateral_filter = false, _combineImage = false, _insertsample = false, \
+    _image_segmentation = false, _sketch_segmentation = false;
+  int _brush_size = 10;
   float _brightness = 0, _contrast = 1, _monochrome_threshold = 0.5;
 
 private:
