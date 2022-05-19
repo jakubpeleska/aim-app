@@ -812,6 +812,7 @@ void Image_manager::segmentation_image(ALLEGRO_BITMAP *image, int sourceX, int s
       }
     }
   }
+  al_unlock_bitmap(image);
 
   graph->compute_maxflow();
 
@@ -819,12 +820,19 @@ void Image_manager::segmentation_image(ALLEGRO_BITMAP *image, int sourceX, int s
   for(int j = 0; j < h; j++) {
     for(int i = 0; i < w; i++) {
       int segment = graph->get_segment(graph->node_id(i,j));
+
       if(segment){
-        al_put_pixel(i, j, al_map_rgb_f(1,0,0));
+        al_draw_pixel(i, j, al_map_rgba_f(1,0,0, 0.3));
+      }
+
+      if(is_in_circle(sourceX, sourceY, i, j, r)) {
+        al_draw_pixel(i, j, al_map_rgba_f(0,1,0, 0.1));
+      } else if (is_in_circle(targetX, targetY, i, j, r)){
+        al_draw_pixel(i, j, al_map_rgba_f(0,0,1, 0.1));
       }
     }
   }
-  al_unlock_bitmap(image);
+  
 
   al_set_target_bitmap(old_target);
 }
@@ -923,6 +931,8 @@ void Image_manager::segmentation_painting(ALLEGRO_BITMAP *image, vector<int> poi
     if(allLabeled) break;
   }
 
+  al_unlock_bitmap(image);
+
   al_set_target_bitmap(image);
   for(int j = 0; j < h; j++) {
     for(int i = 0; i < w; i++) {
@@ -930,11 +940,12 @@ void Image_manager::segmentation_painting(ALLEGRO_BITMAP *image, vector<int> poi
       if(!l) continue;
       Color c = (l+1)%3==0 ? Color(196.0/255, 70.0/255, 45.0/255) : Color(214.0/255, 96.0/255, 210.0/255);
       c *= data[j*w + i].grey;
-      al_put_pixel(i, j, c.toAllegro());
+      if(data[j*w + i].mark != -1) {
+        c = Color(1,0,0, 0.3);
+      }
+      al_draw_pixel(i, j, c.toAllegro());
     }
   }
-
-  al_unlock_bitmap(image);
 
   al_set_target_bitmap(old_target);
 }

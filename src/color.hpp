@@ -118,7 +118,7 @@ inline double Color::getMaxLength()
 
 inline ALLEGRO_COLOR Color::toAllegro()
 {
-  return al_map_rgb_f(r, g, b);
+  return al_map_rgba_f(r, g, b, a);
 }
 
 inline Color Color::abs()
